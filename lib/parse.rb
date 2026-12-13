@@ -33,14 +33,15 @@ class LedgerParser < Parslet::Parser
   rule(:text) { (word >> (space >> word).repeat) }
   rule(:account) { (text >> (str(':') >> text).repeat).as(:account) }
   rule(:number) { match('[0-9]').repeat(1) }
-  rule(:quantity) { str('-').maybe >> number >> str('.').maybe >> number.maybe }
+  rule(:quantity) { str('-').maybe >> number >> (str('.') >> number).maybe }
   rule(:commodity) { quantity.as(:quantity) >> space.repeat(1) >> word.as(:symbol) }
   rule(:money) { str('$') >> space.repeat >> quantity.as(:money) } # this needs extension for more currencies
   rule(:amount) { (commodity.as(:commodity) >> space.repeat >> str('@@')).maybe >> space.repeat >> money }
   rule(:comment) { str(';') >> ( newline.absent? >> any ).repeat.as(:comment) }
+  rule(:commentline) { space.repeat >> comment.as(:comment) >> newline }
   rule(:txrow) { space.repeat >> account >> space.repeat(2) >> amount >> ( space.repeat(2) >> comment ).maybe >> newline }
   rule(:date) { number.as(:year) >> str('-') >> number.as(:month) >> str('-') >> number.as(:day) }
-  rule(:transaction) { date >> space >> text.as(:description) >> (space.repeat(2) >> comment).maybe >> newline >> txrow.repeat.as(:rows) >> newline } # this doesn't handle comments or tags
+  rule(:transaction) { date >> space >> text.as(:description) >> (space.repeat(2) >> comment).maybe >> newline >> (txrow | commentline).repeat.as(:rows) >> newline }
   rule(:transactions) { transaction.repeat }
   root :transactions
 end
