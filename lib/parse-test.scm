@@ -1,0 +1,86 @@
+;; import parse.scm
+(add-to-load-path (dirname (current-filename)))
+(load "parse.scm")
+(use-modules (srfi srfi-64))
+
+(test-begin "transaction parsing tests")
+(define *test-comment* "; comment")
+(define test-comment
+  (peg:tree (match-pattern comment *test-comment*)))
+(test-assert "a comment with only whitespace before it passes" test-comment)
+
+(define *test-account* "expenses:travel:rental car")
+(define test-account
+  (peg:tree (match-pattern account *test-account*)))
+(test-assert "the account directive parses *test-account*" test-account)
+
+(define *test-account-def* "account    assets:money market")
+(define test-account-def
+  (peg:tree (match-pattern account-def *test-account-def*)))
+(test-assert "the account-def directive matches *test-account-def*" test-account-def)
+
+(define *test-money* "$  -300.15")
+(define test-money
+  (peg:tree (match-pattern money *test-money*)))
+(test-assert "the money directive parses *test-money*" test-money)
+
+(define test-amount-money
+  (peg:tree (match-pattern amount *test-money*)))
+(test-assert "the amount directive parses *test-money*" test-amount-money)
+
+(define *test-amount-shares* "140 FAKE @@ $27.00")
+(define test-amount-shares
+  (peg:tree (match-pattern amount *test-amount-shares*)))
+(test-assert "the amount directive parses *test-amount-shares*" test-amount-shares)
+
+(define *test-date* "2026-10-07")
+(define test-date
+  (peg:tree (match-pattern date *test-date*)))
+(test-assert "the date directive parses *test-date*" test-date)
+
+(define *test-mkt-price* "P 2026-12-28 FAKE $0.01")
+(define test-mkt-price
+  (peg:tree (match-pattern market-price *test-mkt-price*)))
+(define test-mkt-price-posting
+  (peg:tree (match-pattern posting *test-mkt-price*)))
+(test-assert "the market-price directive parses *test-mkt-price*" test-mkt-price)
+(test-assert "the posting directive parses *test-mkt-price*" test-mkt-price-posting)
+
+(define *test-txn*
+  "2026-12-14 Dunn Bros Coffee
+    expenses:food:coffee       $6.50
+    liabilities:credit card   $-6.50
+")
+(define test-txn
+  (peg:tree (match-pattern transaction *test-txn*)))
+(test-assert "the transaction directive parses *test-txn*" test-txn)
+
+
+(define *test-ledger*
+  "account expenses:groceries
+
+2025-07-18 Coffee roaster  ; good local coffee
+    expenses:groceries        $16
+    liabilities:credit card  $-16
+
+2025-07-18 Grocery store
+    expenses:groceries        $28
+    liabilities:credit card  $-28
+
+2025-07-19 Stock trade
+    assets:investments  140 FAKE @@ $27.00
+    expenses:investing fees          $0.50
+    assets:checking                $-27.50
+
+P 2026-12-04 FAKE $13.37
+
+2025-07-14 Renting a sedan
+    expenses:travel:rental car   $800
+    liabilities:credit card     $-800
+
+")
+
+(define test-ledger
+  (peg:tree (match-pattern ledger *test-ledger*)))
+(test-assert "the ledger directive parses *test-ledger*" test-ledger)
+(test-end "transaction parsing tests")

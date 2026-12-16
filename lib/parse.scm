@@ -1,40 +1,28 @@
 (use-modules (ice-9 peg))
 
-(define *test-ledger*
-  "2025-07-18 Coffee roaster  ; good local coffee
-    expenses:groceries        $16
-    liabilities:credit card  $-16
+(define-peg-pattern space none (ignore " "))
+(define-peg-pattern fieldsep none (and space (+ space)))
+(define-peg-pattern newline none (ignore "\n"))
 
-2025-07-18 Grocery store
-    expenses:groceries        $28
-    liabilities:credit card  $-28
+(define-peg-pattern comment-ident none (ignore ";"))
+(define-peg-pattern comment all
+  (and
+   (* space)
+   comment-ident
+   (* (and
+       (not-followed-by newline)
+       peg-any))))
 
-2025-07-19 Stock trade
-    assets:investments  140 FAKE @@ $27.00
-    expenses:investing fees          $0.50
-    assets:checking                $-27.50
-
-2025-07-14 Renting a sedan
-    expenses:travel:rental car   $800
-    liabilities:credit card     $-800
-
-")
-
-(define *test-account* "expenses:travel:rental car")
-
-(define-peg-pattern space none " ")
-(define-peg-pattern fieldsep none (and "  " (* space)))
-(define-peg-pattern newline none (or "\r\n" "\n"))
-(define-peg-pattern acctsep none ":")
-(define-peg-pattern comment-ident none ";")
 (define-peg-pattern
   text
   body
-  (and
-   (not-followed-by comment-ident)
-   (not-followed-by newline)
-   (not-followed-by fieldsep)
-   peg-any))
+  (* (and
+      (not-followed-by comment-ident)
+      (not-followed-by newline)
+      (not-followed-by fieldsep)
+      peg-any)))
+
+(define-peg-pattern acctsep none (ignore ":"))
 (define-peg-pattern
   account-name
   all
@@ -51,13 +39,22 @@
   (and
    (*
     (and
-     account-name
+     account-name  ; this is incomplete & needs to address starting spaces.
      (and
       (not-followed-by fieldsep)
       (not-followed-by newline)
       acctsep)))
-   account-name ;; this is not collected into the same list as the account-names above.
-   (or fieldsep newline (not-followed-by peg-any)))) ; this is incomplete & needs to address starting spaces.
+   account-name)) ;; this is not collected into the same list as the account-names
+(define-peg-pattern
+  account-def
+  all
+  (and
+   (ignore "account")
+   (+ space)
+   account
+   (? (and
+       fieldsep
+       comment))))
 
 (define-peg-pattern number body (+ (range #\0 #\9)))
 (define-peg-pattern quantity all (and (? "-") number (? (and "." number))))
@@ -68,8 +65,22 @@ day <-- number
 D < '-'
 date <-- year D month D day")
 
-(define-peg-pattern money all (and "$" (* space) quantity))
-(define-peg-pattern symbol all (+ (range #\A #\Z)))
+(define-peg-pattern money all (and "$" (* space) quantity)) ;; currency needs greater support
+(define-peg-pattern symbol all (+ (or (range #\A #\Z) (range #\a #\z))))
+
+(define-peg-pattern
+  market-price
+  all
+  (and
+   (ignore "P")
+   space
+   date
+   space
+   symbol
+   space
+   money
+   (? (and fieldsep comment))))
+
 (define-peg-pattern
   amount
   all
@@ -79,10 +90,21 @@ date <-- year D month D day")
        (+ space)
        symbol
        (+ space)
-       "@@"
+       (ignore "@@")
        (+ space)))
    money))
 
+
+ (define-peg-pattern 
+   txn-row
+   body
+   (and (* space)
+	account
+	fieldsep
+	amount
+	(? (and fieldsep
+		comment))
+	newline))
 (define-peg-pattern payee all text)
 ;; DATE Payee  ; comment
 ;;    a1:sa1:ssa1    $xx.yy
@@ -95,19 +117,22 @@ date <-- year D month D day")
    date
    (+ space)
    payee
-   newline
-   (* (and
-       (+ space)
-       account
+   (? (and
        fieldsep
-       amount
-       newline))
-   newline))
+       comment))
+   newline
+   (+ txn-row)))
 
 (define-peg-pattern
   posting
   body
-  transaction)
+  (or
+   account-def
+   market-price
+   transaction))
 
-(define-peg-pattern ledger all (and (* posting) (not-followed-by peg-any)))
+(define-peg-pattern
+  ledger
+  all
+  (and (* (or posting newline))))
  
