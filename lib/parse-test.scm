@@ -1,7 +1,8 @@
 ;; import parse.scm
-(add-to-load-path (dirname (current-filename)))
+; (add-to-load-path (dirname (current-filename)))
 (load "parse.scm")
-(use-modules (srfi srfi-64))
+(use-modules (srfi srfi-64)
+	     (srfi srfi-19))
 
 (test-begin "transaction parsing tests")
 (define *test-comment* "; comment")
@@ -37,6 +38,11 @@
 (define test-date
   (peg:tree (match-pattern date *test-date*)))
 (test-assert "the date directive parses *test-date*" test-date)
+
+(define date-test-date (extract-date *test-date*))
+(test-assert "the year is 2026" (eq? 2026 (date-year date-test-date)))
+(test-assert "the month is october" (eq? 10 (date-month date-test-date)))
+(test-assert "the day is the 7th" (eq? 7 (date-day date-test-date)))
 
 (define *test-mkt-price* "P 2026-12-28 FAKE $0.01")
 (define test-mkt-price

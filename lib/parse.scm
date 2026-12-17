@@ -1,4 +1,11 @@
+;; Copyright 2026 Ben Lewis
+
 (use-modules (ice-9 peg))
+(use-modules (srfi srfi-1))
+(use-modules (srfi srfi-9))
+(use-modules (srfi srfi-19))
+
+(define (extract-field field-name) (find (lambda (field) (and (pair? field) (eq? (car field) field-name)))))
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
@@ -59,11 +66,14 @@
 (define-peg-pattern number body (+ (range #\0 #\9)))
 (define-peg-pattern quantity all (and (? "-") number (? (and "." number))))
 (define-peg-string-patterns
-  "year <-- number
-month <-- number
-day <-- number
-D < '-'
+  "year <- number
+month <- number
+day <- number
+D <- '-'
 date <-- year D month D day")
+(define (extract-date ds)
+  "Get an SRFI-19 date out of a YYYY-MM-DD date string."
+  (string->date ds "~Y-~m-~d"))
 
 (define-peg-pattern money all (and "$" (* space) quantity)) ;; currency needs greater support
 (define-peg-pattern symbol all (+ (or (range #\A #\Z) (range #\a #\z))))
@@ -135,4 +145,3 @@ date <-- year D month D day")
   ledger
   all
   (and (* (or posting newline))))
- 
