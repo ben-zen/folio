@@ -1,11 +1,34 @@
 ;; Copyright 2026 Ben Lewis
 
-(use-modules (ice-9 peg))
-(use-modules (srfi srfi-1))
-(use-modules (srfi srfi-9))
-(use-modules (srfi srfi-19))
+(define-module (parse))
 
-(define (extract-field field-name) (find (lambda (field) (and (pair? field) (eq? (car field) field-name)))))
+(export
+ extract-date
+ extract-field
+  extract-ledger
+  comment
+  account
+  account-def
+  commodity-def
+  money
+  amount
+  date
+  market-price
+  posting
+  transaction
+  ledger
+  )
+
+(use-modules (ice-9  peg)
+	     (ice-9  peg            codegen)
+	     (ice-9  textual-ports)
+	     (srfi   srfi-1)
+	     (srfi   srfi-9)
+	     (srfi   srfi-19))
+
+(define (extract-field field-name data)
+  "Identify the first field in a list with that symbol"
+  (find (lambda (field) (and (pair? field) (eq? field-name (car field)))) data)) ;; refactor to use `(is-a ...)`
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
@@ -63,8 +86,51 @@
        fieldsep
        comment))))
 
+;; ensure evaluation before (define-peg-pattern ...)
+(eval-when (expand load eval)
+  ;; extension: (is-unicode-char-in-classes? ch classes)
+  ;; Sc: Currency symbols. L*: letters.
+  (define (is-unicode-commodity-char? ch)
+    "Commodities are either alphabetic or currency symbols"
+    (memq (char-general-category ch) '(Sc Ll Lm Lo Lt Lu)))
+
+  ;; in extension above, unicode-char takes a list or defaults to alphanumeric
+  ;; commodity-symbol would become a PEG pattern.
+  (define (compile-unicode-char args accum)
+    "accumulate characters as long as they match (is-unicode-commodity-char? )"
+    #`(lambda (str len pos)
+	(if (and (< pos len)
+		 (is-unicode-commodity-char? (string-ref str pos)))
+	    #,(case (syntax->datum accum)
+		((all)   #`(list (1+ pos) (list 'unicode-char (string (string-ref str pos)))))
+		((name)  #`(list (1+ pos) 'unicode-char)) 
+		((body)  #`(list (1+ pos) (string (string-ref str pos))))
+		((none)  #`(list (1+ pos) '()))
+		(else    (error "bad accum" accum)))
+	    #f)))
+
+  (add-peg-compiler! 'unicode-char compile-unicode-char))
+
+(define-peg-pattern
+  commodity-symbol
+  all
+  (+ (unicode-char))) ;; extend with the list of parameters when extended as noted above
+
+(define-peg-pattern
+  commodity-def
+  all
+  (and
+   (ignore "commodity")
+   (+ space)
+   commodity-symbol
+   newline))
+
 (define-peg-pattern number body (+ (range #\0 #\9)))
 (define-peg-pattern quantity all (and (? "-") number (? (and "." number))))
+(define (realize-quantity quantity)
+  "Convert quantity into a numeric type. At this time inexact." ;; eventually I'll want fixed-point numbers
+  (string->number quantity))
+
 (define-peg-string-patterns
   "year <- number
 month <- number
@@ -75,8 +141,7 @@ date <-- year D month D day")
   "Get an SRFI-19 date out of a YYYY-MM-DD date string."
   (string->date ds "~Y-~m-~d"))
 
-(define-peg-pattern money all (and "$" (* space) quantity)) ;; currency needs greater support
-(define-peg-pattern symbol all (+ (or (range #\A #\Z) (range #\a #\z))))
+(define-peg-pattern money all (and commodity-symbol (* space) quantity)) ;; currency needs greater support
 
 (define-peg-pattern
   market-price
@@ -86,7 +151,7 @@ date <-- year D month D day")
    space
    date
    space
-   symbol
+   commodity-symbol
    space
    money
    (? (and fieldsep comment))))
@@ -98,14 +163,13 @@ date <-- year D month D day")
    (? (and
        quantity
        (+ space)
-       symbol
+       commodity-symbol
        (+ space)
        (ignore "@@")
        (+ space)))
    money))
 
-
- (define-peg-pattern 
+(define-peg-pattern 
    txn-row
    body
    (and (* space)
@@ -138,6 +202,7 @@ date <-- year D month D day")
   body
   (or
    account-def
+   commodity-def
    market-price
    transaction))
 
@@ -145,3 +210,11 @@ date <-- year D month D day")
   ledger
   all
   (and (* (or posting newline))))
+
+(define (extract-ledger infilepath)
+  "Turn the input file into a parse tree to extract from."
+  (call-with-input-file
+      infilepath
+    (lambda
+	(port)
+      (peg:tree (match-pattern ledger (get-string-all port))))))

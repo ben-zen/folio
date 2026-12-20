@@ -1,14 +1,22 @@
-;; import parse.scm
-; (add-to-load-path (dirname (current-filename)))
-(load "parse.scm")
+;; Copyright 2026 Ben Lewis
+
+;; ensure load path is updated at file load time, as the file path is available at that time!
+;(eval-when (load) (let ((this-file (or (current-filename) (and=> (current-load-port) port-filename)))) (add-to-load-path (dirname this-file)) ))
+
 (use-modules (srfi srfi-64)
-	     (srfi srfi-19))
+	     (srfi srfi-19)
+	     (parse))
 
 (test-begin "transaction parsing tests")
 (define *test-comment* "; comment")
 (define test-comment
   (peg:tree (match-pattern comment *test-comment*)))
 (test-assert "a comment with only whitespace before it passes" test-comment)
+
+(define *test-commodity-def* "commodity $\n")
+(define test-commodity-def
+  (peg:tree (match-pattern commodity-def *test-commodity-def*)))
+(test-assert "the commodity-def directive parses *test-commodity-def*" test-commodity-def)
 
 (define *test-account* "expenses:travel:rental car")
 (define test-account
