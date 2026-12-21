@@ -1,11 +1,26 @@
 ;; Copyright 2026 Ben Lewis
 
 ;; ensure load path is updated at file load time, as the file path is available at that time!
-;(eval-when (load) (let ((this-file (or (current-filename) (and=> (current-load-port) port-filename)))) (add-to-load-path (dirname this-file)) ))
+;; this, uh, doesn't work. Not sure yet why.
+;; (eval-when (load) (let ((this-file (or (current-filename) (and=> (current-load-port) port-filename)))) (add-to-load-path (dirname this-file)) ))
 
-(use-modules (srfi srfi-64)
-	     (srfi srfi-19)
-	     (parse))
+(define-module (folio parse test))
+(use-modules (folio parse)
+	     (ice-9 peg)
+	     (srfi  srfi-19)
+	     (srfi  srfi-64))
+
+(define account        (@@ (folio parse) account))
+(define account-def    (@@ (folio parse) account-def))
+(define amount         (@@ (folio parse) amount))
+(define comment        (@@ (folio parse) comment))
+(define commodity-def  (@@ (folio parse) commodity-def))
+(define date           (@@ (folio parse) date))
+(define ledger         (@@ (folio parse) ledger))
+(define market-price   (@@ (folio parse) market-price))
+(define money          (@@ (folio parse) money))
+(define posting        (@@ (folio parse) posting))
+(define transaction    (@@ (folio parse) transaction))
 
 (test-begin "transaction parsing tests")
 (define *test-comment* "; comment")

@@ -1,8 +1,14 @@
 ;; Copyright 2026 Ben Lewis
 
+(define-module (folio ledger))
+
+(export
+ 
+ )
+
 (use-modules (ice-9  textual-ports)
-	     (srfi   srfi-9)  ;; srfi-9: records
-	     (parse))
+	     (srfi   srfi-9) ;; srfi-9: records
+	     (folio  parse))
 
 (define (is-a token param)
   "Check that param is a pair with 'token in its head position"
@@ -12,7 +18,7 @@
 
 (define-record-type
     commodity
-  (make-commodityy symbol presentation?)
+  (make-commodity symbol presentation?)
   commodity?
   (symbol        commodity-symbol)
   (presentation?  commodity-presentation))
@@ -48,7 +54,7 @@
 
 ;;; postings
 
-;; martket price
+;; market price
 (define-record-type market-price
   (make-market-price date symbol currency-symbol price)
   market-price?
@@ -79,4 +85,8 @@
   (payee     transaction-payee)
   (comment?  transaction-comment?)
   (lines     transaction-lines))
+
+;; future goal, once this turns into more than a ledger formatter:
+;; transactions are stored in a three-level map, indexed by year, month, then day before reaching the list of that day's transactions
+;; note that they will both present the date as a tree & have it as a field
 
