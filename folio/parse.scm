@@ -4,6 +4,8 @@
 
 ;; investigate module-private exports for most of these
 (export
+ account-def-less?
+ account-less?
  extract-date
  extract-field
  extract-ledger
@@ -45,7 +47,7 @@
 (define-peg-pattern acctsep none (ignore ":"))
 (define-peg-pattern
   account-name
-  all
+  body
   (*
    (and
     (not-followed-by comment-ident)
@@ -75,6 +77,19 @@
    (? (and
        fieldsep
        comment))))
+
+(define (account-less? left right)
+  "compare left & right to determine order, based on length & lexicography"
+  (let inner ((x (cdr left)) (y (cdr right)))
+    (and (not (null? y)) ;; if we are here, and y is null, then x is equal or greater.
+	 (or (null? x)   ;; x is shorter in elements
+	     (string<? (car x) (car y))
+	     (inner (cdr x) (cdr y))))))
+  
+
+(define (account-def-less? left right)
+  "compare left & right to determine order, based on length & lexicography"
+  (account-less? (cadr left) (cadr right)))
 
 ;; ensure evaluation before (define-peg-pattern ...)
 (eval-when (expand load eval)

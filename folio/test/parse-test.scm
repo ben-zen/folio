@@ -22,6 +22,21 @@
 (define posting        (@@ (folio parse) posting))
 (define transaction    (@@ (folio parse) transaction))
 
+(test-begin "account-def-less? tests")
+(define *test-account-assets-short* "account assets")
+(define *test-account-assets-long*  "account assets:checking")
+(define *test-account-equity*       "account equity")
+(define *test-account-equity-open*  "account equity:opening-closing")
+(define test-account-assets-short  (peg:tree (match-pattern account-def *test-account-assets-short*)))
+(define test-account-assets-long   (peg:tree (match-pattern account-def *test-account-assets-long*)))
+(define test-account-equity        (peg:tree (match-pattern account-def *test-account-equity*)))
+(define test-account-equity-open   (peg:tree (match-pattern account-def *test-account-equity-open*)))
+
+(test-assert "lexicographical matching on letters works" (account-def-less? test-account-assets-short test-account-equity))
+(test-assert "an account is shorter than a subaccount of that account" (account-def-less? test-account-equity test-account-equity-open))
+
+(test-end "account-def-less? tests")
+
 (test-begin "transaction parsing tests")
 (define *test-comment* "; comment")
 (define test-comment
