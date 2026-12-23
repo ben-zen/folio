@@ -4,13 +4,14 @@
 
 ;; investigate module-private exports for most of these
 (export
- account-def-less?
- account-less?
- commodity-def-less?
+ account-def<?
+ account<?
+ commodity-def<?
  extract-date
  extract-field
  extract-ledger
- market-price-less?
+ market-price<?
+ transaction<?
  )
 
 (use-modules (ice-9  peg)
@@ -80,7 +81,7 @@
        fieldsep
        comment))))
 
-(define (account-less? left right)
+(define (account<? left right)
   "compare left & right to determine order, based on length & lexicography"
   (let inner ((x (cdr left)) (y (cdr right)))
     (and (not (null? y)) ;; if we are here, and y is null, then x is equal or greater.
@@ -89,9 +90,9 @@
 	     (inner (cdr x) (cdr y))))))
   
 
-(define (account-def-less? left right)
+(define (account-def<? left right)
   "compare left & right to determine order, based on length & lexicography"
-  (account-less? (extract-field 'account left) (extract-field 'account right)))
+  (account<? (extract-field 'account left) (extract-field 'account right)))
 
 ;; ensure evaluation before (define-peg-pattern ...)
 (eval-when (expand load eval)
@@ -132,7 +133,7 @@
    commodity-symbol
    newline))
 
-(define (commodity-def-less? left right)
+(define (commodity-def<? left right)
   (string<? (extract-field 'commodity-symbol left) (extract-field 'commodity-symbol right)))
 
 (define-peg-pattern number body (+ (range #\0 #\9)))
@@ -166,7 +167,7 @@ date <-- year D month D day")
    money
    (? (and fieldsep comment))))
 
-(define (market-price-less? left right)
+(define (market-price<? left right)
   (or (time<? (date->time-utc (extract-date (extract-field 'date left)))
 	       (date->time-utc (extract-date (extract-field 'date right))))
        (string<? (extract-field 'commodity-symbol left)
@@ -212,6 +213,16 @@ date <-- year D month D day")
        comment))
    newline
    (+ txn-row)))
+
+;; for the purposes of early implementations, we'll start with date.
+;; okay so you're sorting transactions
+;; obviously first you sort on date. but there's 24 hours in the day & that's a lot of time in which to
+;; make transactions. Next, sort by greatest deposit to asset accounts. If no asset accounts, sort by the
+;; largest transaction value, then lexicographically by account names
+(define (transaction<? left right)
+  (or (time<? (date->time-utc (extract-date (extract-field 'date left)))
+	      (date->time-utc (extract-date (extract-field 'date right))))
+      #f))
 
 (define-peg-pattern
   posting

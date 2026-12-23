@@ -1,9 +1,10 @@
 ;; Copyright 2026 Ben Lewis
 
 (define-module (folio print))
-(use-moduldes (srfi srfi-1)   ;; sort, partition, etc.
-	      (srfi srfi-8)   ;; receive
-	      (srfi srfi-95)  ;; sort-merge
+(use-moduldes (folio parse)
+	      (srfi  srfi-1)   ;; sort, partition, etc.
+	      (srfi  srfi-8)   ;; receive
+	      (srfi  srfi-95)  ;; sort-merge
  )
 
 ;; filter prelude from postings, then filter categories of prelude while sorting
@@ -15,7 +16,6 @@
        (memq (car elem) '(account-def commodity-def))))
 
 
-
 (define (partition-list list partitions)
   "Split list into an association list with keys in the list `partitions`, and values checked by `op`"
   (let loop ((rest list) (parts partitions) (acc '()))
@@ -23,6 +23,12 @@
 	(reverse (cons (cons '() rest) acc))
 	(receive (these others) (partition rest (lambda (item) (and (pair? item) (eq? (car item) (car parts)))))
 	  (loop others (cdr parts) (cons (cons (car parts) these) acc))))))
+
+(define ledger-sections
+  '((account-def    account-def<?)
+    (commodity-def  commodity-def<?)
+    (market-price   market-price<?)
+    (transaction    transaction<?)))
 
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"

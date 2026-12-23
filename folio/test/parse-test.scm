@@ -44,8 +44,8 @@
 (test-assert "the account-def directive matches *test-account-def*" test-account-def)
 
 
-(test-assert "lexicographical sorting on letters works" (account-less? test-account-assets-short test-account-equity))
-(test-assert "an account is shorter than a subaccount of that account" (account-less? test-account-equity test-account-equity-open))
+(test-assert "lexicographical sorting on letters works" (account<? test-account-assets-short test-account-equity))
+(test-assert "an account is shorter than a subaccount of that account" (account<? test-account-equity test-account-equity-open))
 
 (test-end "account tests")
 
@@ -61,7 +61,7 @@
 (define test-commodity-def-eur (peg:tree (match-pattern commodity-def *test-commodity-def-eur*)))
 (test-assert "the commodity-def directive parses *test-commodity-def*" test-commodity-def)
 
-(test-assert "commodity definitions are comparable" (commodity-def-less? test-commodity-def test-commodity-def-eur))
+(test-assert "commodity definitions are comparable" (commodity-def<? test-commodity-def test-commodity-def-eur))
 
 (test-end "commodity tests")
 
@@ -107,7 +107,7 @@
 (define test-mkt-price-posting
   (peg:tree (match-pattern posting *test-mkt-price*)))
 (test-assert "the market-price directive parses *test-mkt-price*" test-mkt-price)
-(test-assert "two market-prices on the same date are ordered by their symbol" (market-price-less? test-mkt-price-alt test-mkt-price-xlt))
+(test-assert "two market-prices on the same date are ordered by their symbols" (market-price<? test-mkt-price-alt test-mkt-price-xlt))
 (test-assert "the posting directive parses *test-mkt-price*" test-mkt-price-posting)
 
 (define *test-txn*
