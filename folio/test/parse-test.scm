@@ -22,31 +22,16 @@
 (define posting        (@@ (folio parse) posting))
 (define transaction    (@@ (folio parse) transaction))
 
-(test-begin "account-def-less? tests")
-(define *test-account-assets-short* "account assets")
-(define *test-account-assets-long*  "account assets:checking")
-(define *test-account-equity*       "account equity")
-(define *test-account-equity-open*  "account equity:opening-closing")
-(define test-account-assets-short  (peg:tree (match-pattern account-def *test-account-assets-short*)))
-(define test-account-assets-long   (peg:tree (match-pattern account-def *test-account-assets-long*)))
-(define test-account-equity        (peg:tree (match-pattern account-def *test-account-equity*)))
-(define test-account-equity-open   (peg:tree (match-pattern account-def *test-account-equity-open*)))
+(test-begin "account tests")
+(define *test-account-assets-short* "assets")
+(define *test-account-assets-long*  "assets:checking")
+(define *test-account-equity*       "equity")
+(define *test-account-equity-open*  "equity:opening-closing")
+(define test-account-assets-short  (peg:tree (match-pattern account *test-account-assets-short*)))
+(define test-account-assets-long   (peg:tree (match-pattern account *test-account-assets-long*)))
+(define test-account-equity        (peg:tree (match-pattern account *test-account-equity*)))
+(define test-account-equity-open   (peg:tree (match-pattern account *test-account-equity-open*)))
 
-(test-assert "lexicographical matching on letters works" (account-def-less? test-account-assets-short test-account-equity))
-(test-assert "an account is shorter than a subaccount of that account" (account-def-less? test-account-equity test-account-equity-open))
-
-(test-end "account-def-less? tests")
-
-(test-begin "transaction parsing tests")
-(define *test-comment* "; comment")
-(define test-comment
-  (peg:tree (match-pattern comment *test-comment*)))
-(test-assert "a comment with only whitespace before it passes" test-comment)
-
-(define *test-commodity-def* "commodity $\n")
-(define test-commodity-def
-  (peg:tree (match-pattern commodity-def *test-commodity-def*)))
-(test-assert "the commodity-def directive parses *test-commodity-def*" test-commodity-def)
 
 (define *test-account* "expenses:travel:rental car")
 (define test-account
@@ -57,6 +42,34 @@
 (define test-account-def
   (peg:tree (match-pattern account-def *test-account-def*)))
 (test-assert "the account-def directive matches *test-account-def*" test-account-def)
+
+
+(test-assert "lexicographical sorting on letters works" (account-less? test-account-assets-short test-account-equity))
+(test-assert "an account is shorter than a subaccount of that account" (account-less? test-account-equity test-account-equity-open))
+
+(test-end "account tests")
+
+(test-begin "commodity tests")
+
+(define *test-commodity-def-eur* "commodity EUR\n")
+(define *test-commodity-def-cad* "commodity CAD\n")
+
+(define *test-commodity-def* "commodity $\n")
+(define test-commodity-def
+  (peg:tree (match-pattern commodity-def *test-commodity-def*)))
+(define test-commodity-def-cad (peg:tree (match-pattern commodity-def *test-commodity-def-cad*)))
+(define test-commodity-def-eur (peg:tree (match-pattern commodity-def *test-commodity-def-eur*)))
+(test-assert "the commodity-def directive parses *test-commodity-def*" test-commodity-def)
+
+(test-assert "commodity definitions are comparable" (commodity-def-less? test-commodity-def test-commodity-def-eur))
+
+(test-end "commodity tests")
+
+(test-begin "transaction parsing tests")
+(define *test-comment* "; comment")
+(define test-comment
+  (peg:tree (match-pattern comment *test-comment*)))
+(test-assert "a comment with only whitespace before it passes" test-comment)
 
 (define *test-money* "$  -300.15")
 (define test-money
@@ -82,12 +95,19 @@
 (test-assert "the month is october" (eq? 10 (date-month date-test-date)))
 (test-assert "the day is the 7th" (eq? 7 (date-day date-test-date)))
 
+(define *test-mkt-price-alt* "P 2026-10-12 ALT $31.14")
+(define *test-mkt-price-xlt* "P 2026-10-12 XLT $14.31")
 (define *test-mkt-price* "P 2026-12-28 FAKE $0.01")
 (define test-mkt-price
   (peg:tree (match-pattern market-price *test-mkt-price*)))
+(define test-mkt-price-alt
+  (peg:tree (match-pattern market-price *test-mkt-price-alt*)))
+(define test-mkt-price-xlt
+  (peg:tree (match-pattern market-price *test-mkt-price-xlt*)))
 (define test-mkt-price-posting
   (peg:tree (match-pattern posting *test-mkt-price*)))
 (test-assert "the market-price directive parses *test-mkt-price*" test-mkt-price)
+(test-assert "two market-prices on the same date are ordered by their symbol" (market-price-less? test-mkt-price-alt test-mkt-price-xlt))
 (test-assert "the posting directive parses *test-mkt-price*" test-mkt-price-posting)
 
 (define *test-txn*

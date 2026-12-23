@@ -6,9 +6,11 @@
 (export
  account-def-less?
  account-less?
+ commodity-def-less?
  extract-date
  extract-field
  extract-ledger
+ market-price-less?
  )
 
 (use-modules (ice-9  peg)
@@ -19,8 +21,8 @@
 	     (srfi   srfi-19))
 
 (define (extract-field field-name data)
-  "Identify the first field in a list with that symbol"
-  (find (lambda (field) (and (pair? field) (eq? field-name (car field)))) data)) ;; refactor to use `(is-a ...)`
+  "Identify the first field in a list with that symbol, then return the value"
+  (cadr (find (lambda (field) (and (pair? field) (eq? field-name (car field)))) data))) ;; refactor to use `(is-a ...)`
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
@@ -89,7 +91,7 @@
 
 (define (account-def-less? left right)
   "compare left & right to determine order, based on length & lexicography"
-  (account-less? (cadr left) (cadr right)))
+  (account-less? (extract-field 'account left) (extract-field 'account right)))
 
 ;; ensure evaluation before (define-peg-pattern ...)
 (eval-when (expand load eval)
@@ -130,6 +132,9 @@
    commodity-symbol
    newline))
 
+(define (commodity-def-less? left right)
+  (string<? (extract-field 'commodity-symbol left) (extract-field 'commodity-symbol right)))
+
 (define-peg-pattern number body (+ (range #\0 #\9)))
 (define-peg-pattern quantity all (and (? "-") number (? (and "." number))))
 (define (realize-quantity quantity)
@@ -160,6 +165,12 @@ date <-- year D month D day")
    space
    money
    (? (and fieldsep comment))))
+
+(define (market-price-less? left right)
+  (or (time<? (date->time-utc (extract-date (extract-field 'date left)))
+	       (date->time-utc (extract-date (extract-field 'date right))))
+       (string<? (extract-field 'commodity-symbol left)
+		 (extract-field 'commodity-symbol right)))) ;; multiple prices for the same commodity on the same date aren't valid, this is presumed to be the closing price.
 
 (define-peg-pattern
   amount
