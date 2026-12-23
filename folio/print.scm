@@ -1,10 +1,10 @@
 ;; Copyright 2026 Ben Lewis
 
 (define-module (folio print))
-(use-moduldes (folio parse)
-	      (srfi  srfi-1)   ;; sort, partition, etc.
-	      (srfi  srfi-8)   ;; receive
-	      (srfi  srfi-95)  ;; sort-merge
+(use-modules (folio parse)
+	     (srfi  srfi-1)   ;; sort, partition, etc.
+	     (srfi  srfi-8)   ;; receive
+	     ;;(srfi  srfi-95)  ;; sort-merge
  )
 
 ;; filter prelude from postings, then filter categories of prelude while sorting
@@ -25,21 +25,26 @@
 	  (loop others (cdr parts) (cons (cons (car parts) these) acc))))))
 
 (define ledger-sections
-  '((account-def    account-def<?)
-    (commodity-def  commodity-def<?)
-    (market-price   market-price<?)
-    (transaction    transaction<?)))
+  '((account-def    . account-def<?)
+    (commodity-def  . commodity-def<?)
+    (market-price   . market-price<?)
+    (transaction    . transaction<?)))
+
+(define section-symbols (map (lambda (c) (car c)) ledger-sections))
+
 
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
-  (let ((parts (partition-list ledger '(account-def commodity-def market-price transaction))))
-    ;; sort each of the parts
-    ;; - just don't sort the list of leftovers, they do not have a defined sort order!
-    ;; - consider how to find a sort function here. 
-    ;; group prelude as alist
-    ;; merge postings in temporal order
-    ;; return each as a list value (consider retaining an association-list for prelude)
-    ))
+  ;; (let ;((parts (partition-list ledger '(account-def commodity-def market-price transaction))))
+  ;; sort each of the parts
+  ;; - just don't sort the list of leftovers, they do not have a defined sort order!
+  ;; - consider how to find a sort function here. 
+  ;; group prelude as alist
+  ;; merge postings in temporal order
+  ;; return each as a list value (consider retaining an association-list for prelude)
+  ;; sort ledger sections using (assq-ref ledger-sections sym) to look up the section
+					; )
+  )
 
 (define (write-ledger ledger path)
   "Writes a ledger document in standard layout"

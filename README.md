@@ -10,3 +10,16 @@ Note: I have deliberately avoided including any directives in the ledger format 
 
 (At some point, I may actually just give up & start supporting sexps for things like defining all the accounts. I don't have time for some of this!)
 
+## Feature roadmap
+
+The primary goal of the project at the moment is to make ledger files readable after having new postings dumped on them. To that end, I've implemented parsing & now comparators, so I can enable sorting of incoming transactions.
+
+Once I have transaction sorting implemented, I mean to move on to writing the files, because that'll be the next fun thing, aligning columns.
+
+After printing, implement reference hash. Use this as a driving force to implement the transaction data structure in full, since it'll be that structure's reference hash.
+
+## Musings on a future Scheme-derived format
+
+I've been wanting journal entries in a ledger for a while, as a way to record comments or notes about transactions in a more meaningful way than just comments. Dated journal entries, though, especially being able to order them by something, would be useful.
+
+Normalized reference hash for journal entries that can be used to look them up (potential annotation for sorted ones as an intermediate step)
