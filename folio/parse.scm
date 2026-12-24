@@ -50,7 +50,7 @@
 (define-peg-pattern acctsep none (ignore ":"))
 (define-peg-pattern
   account-name
-  body
+  all
   (*
    (and
     (not-followed-by comment-ident)

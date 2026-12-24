@@ -2,11 +2,14 @@
 
 (define-module (folio print))
 (use-modules (folio parse)
-	     (srfi  srfi-1)   ;; sort, partition, etc.
+	     (folio util)     ;; is-a,
+	     (srfi  srfi-1)   ;; map, partition, etc.
 	     (srfi  srfi-8)   ;; receive
-	     ;;(srfi  srfi-95)  ;; sort-merge
  )
-
+(export
+ ledger-sections
+ section-symbols
+ prepare-ledger)
 ;; filter prelude from postings, then filter categories of prelude while sorting
 ;; postings by date.
 
@@ -19,10 +22,12 @@
 (define (partition-list list partitions)
   "Split list into an association list with keys in the list `partitions`, and values checked by `op`"
   (let loop ((rest list) (parts partitions) (acc '()))
-    (if (null? parts)
-	(reverse (cons (cons '() rest) acc))
-	(receive (these others) (partition rest (lambda (item) (and (pair? item) (eq? (car item) (car parts)))))
-	  (loop others (cdr parts) (cons (cons (car parts) these) acc))))))
+    (if (pair? parts)
+	(let ((part-name   (car parts))
+	      (other-parts (cdr parts)))
+	    (receive (these others) (partition rest (lambda (item) (is-a part-name item)))
+	      (loop others other-parts (cons (cons part-name these) acc))))
+	(reverse (cons (cons '() rest) acc)))))
 
 (define ledger-sections
   '((account-def    . account-def<?)
@@ -35,17 +40,23 @@
 
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
-  ;; (let ;((parts (partition-list ledger '(account-def commodity-def market-price transaction))))
-  ;; sort each of the parts
-  ;; - just don't sort the list of leftovers, they do not have a defined sort order!
-  ;; - consider how to find a sort function here. 
+  (let ((parts (partition-list ledger section-symbols)))
+    (let loop ((rest parts) (acc '()))
+      (if (null? rest)
+	  (reverse acc)
+	  (loop (cdr rest)
+		(let* ((sec  (car rest)) ;; ( sym . elems ... )
+		       (less (assq-ref ledger-sections (car sec))))
+		  (cons ;; return an alist of ledger sections, sorted
+		   (cons (car sec)
+			 (if less
+			     (sort-list (cdr sec) less)
+			     (cdr sec)))
+		   acc)))))))
+
+
   ;; group prelude as alist
   ;; merge postings in temporal order
-  ;; return each as a list value (consider retaining an association-list for prelude)
-  ;; sort ledger sections using (assq-ref ledger-sections sym) to look up the section
-					; )
-  )
-
 (define (write-ledger ledger path)
   "Writes a ledger document in standard layout"
   )
