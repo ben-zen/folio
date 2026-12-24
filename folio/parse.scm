@@ -86,7 +86,7 @@
   (let inner ((x (cdr left)) (y (cdr right)))
     (and (not (null? y)) ;; if we are here, and y is null, then x is equal or greater.
 	 (or (null? x)   ;; x is shorter in elements
-	     (string<? (car x) (car y))
+	     (string<? (cadar x) (cadar y))
 	     (inner (cdr x) (cdr y))))))
   
 

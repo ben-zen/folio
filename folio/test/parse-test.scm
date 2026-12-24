@@ -119,6 +119,14 @@
   (peg:tree (match-pattern transaction *test-txn*)))
 (test-assert "the transaction directive parses *test-txn*" test-txn)
 
+(define *test-txn2*
+  "2025-07-18 Grocery store
+    expenses:groceries        $28
+    liabilities:credit card  $-28
+")
+(define test-txn2 (peg:tree (match-pattern transaction *test-txn2*)))
+
+(test-assert "dates sort transacations" (transaction<? test-txn2 test-txn))
 
 (define *test-ledger*
   "account expenses:groceries

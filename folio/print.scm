@@ -25,7 +25,7 @@
     (if (pair? parts)
 	(let ((part-name   (car parts))
 	      (other-parts (cdr parts)))
-	    (receive (these others) (partition rest (lambda (item) (is-a part-name item)))
+	    (receive (these others) (partition (lambda (item) (is-a part-name item)) rest)
 	      (loop others other-parts (cons (cons part-name these) acc))))
 	(reverse (cons (cons '() rest) acc)))))
 
@@ -50,7 +50,7 @@
 		  (cons ;; return an alist of ledger sections, sorted
 		   (cons (car sec)
 			 (if less
-			     (sort-list (cdr sec) less)
+			     (sort-list (cdr sec) (lambda (l r) (less l r)))
 			     (cdr sec)))
 		   acc)))))))
 
