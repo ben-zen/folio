@@ -6,6 +6,7 @@
 
 (define-module (folio parse test))
 (use-modules (folio parse)
+	     (folio test resources)
 	     (ice-9 peg)
 	     (srfi  srfi-19)
 	     (srfi  srfi-64))
@@ -33,15 +34,13 @@
 (define test-account-equity-open   (peg:tree (match-pattern account *test-account-equity-open*)))
 
 
-(define *test-account* "expenses:travel:rental car")
-(define test-account
-  (peg:tree (match-pattern account *test-account*)))
-(test-assert "the account directive parses *test-account*" test-account)
+(define test-exp-rental
+  (peg:tree (match-pattern account *test-exp-rental*)))
+(test-assert "the account directive parses *test-exp-rental*" test-exp-rental)
 
-(define *test-account-def* "account    assets:money market")
-(define test-account-def
-  (peg:tree (match-pattern account-def *test-account-def*)))
-(test-assert "the account-def directive matches *test-account-def*" test-account-def)
+(define test-assets-mmkt-def
+  (peg:tree (match-pattern account-def *test-assets-mmkt-def*)))
+(test-assert "the account-def directive matches *test-assets-mmkt-def*" test-assets-mmkt-def)
 
 
 (test-assert "lexicographical sorting on letters works" (account<? test-account-assets-short test-account-equity))
