@@ -11,10 +11,12 @@
  extract-field
  extract-ledger
  market-price<?
+ sieve-field
  transaction<?
  )
 
-(use-modules (ice-9  peg)
+(use-modules (folio util)
+	     (ice-9  peg)
 	     (ice-9  peg            codegen)
 	     (ice-9  textual-ports)
 	     (srfi   srfi-1)
@@ -23,7 +25,12 @@
 
 (define (extract-field field-name data)
   "Identify the first field in a list with that symbol, then return the value"
-  (cadr (find (lambda (field) (and (pair? field) (eq? field-name (car field)))) data))) ;; refactor to use `(is-a ...)`
+  (cadr (find (lambda (field) (is-a field-name field)) data)))
+
+(define (sieve-field field-name data)
+  "Takes a nested structure of layered fields & extracts only matching fields."
+  (filter (lambda (x) (is-a field-name x))
+	  (keyword-flatten field-name account)))
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
@@ -235,7 +242,7 @@ date <-- year D month D day")
 
 (define-peg-pattern
   ledger
-  all
+  body
   (and (* (or posting newline))))
 
 (define (extract-ledger infilepath)

@@ -2,9 +2,42 @@
 
 (define-module (folio print test))
 (use-modules (folio parse)
-	     (folio print)      ;; account-def-less? should be in parse.
+	     (folio print)
+	     (folio test resources)
 	     (ice-9 peg)
 	     (srfi  srfi-19)
 	     (srfi  srfi-64))
 
+;; (folio parse) internals
+(define account       (@@ (folio parse) account))
+(define account-def   (@@ (folio parse) account-def))
 
+;; (folio print) internals
+(define acct-name-len (@@ (folio print) acct-name-len))
+
+(test-begin "acct-name-len tests")
+
+(define test-assets-mmkt     (peg:tree (match-pattern account     *test-assets-mmkt*)))
+(define test-assets-mmkt-def (peg:tree (match-pattern account-def *test-assets-mmkt-def*)))
+
+(test-assert "length matches original string (2 level)"
+  (eq? (string-length *test-assets-mmkt*)
+       (acct-name-len test-assets-mmkt)))
+
+(test-assert "account length is the same for the definition lines (2 level)"
+  (eq? (acct-name-len test-assets-mmkt)
+       (acct-name-len test-assets-mmkt-def)))
+
+(define test-exp-rental
+  (peg:tree (match-pattern account *test-exp-rental*)))
+(define test-exp-rental-def
+  (peg:tree (match-pattern account-def *test-exp-rental-def*)))
+(test-assert "length matches original string (3 level)"
+  (eq? (string-length *test-exp-rental*)
+       (acct-name-len test-exp-rental)))
+
+(test-assert "account length is the same for the definition lines (3 level)"
+  (eq? (acct-name-len test-exp-rental)
+       (acct-name-len test-exp-rental-def)))
+
+(test-end "acct-name-len tests")

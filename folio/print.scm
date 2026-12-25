@@ -3,6 +3,7 @@
 (define-module (folio print))
 (use-modules (folio parse)
 	     (folio util)     ;; is-a,
+	     (ice-9 peg)
 	     (srfi  srfi-1)   ;; map, partition, etc.
 	     (srfi  srfi-8)   ;; receive
  )
@@ -30,13 +31,51 @@
 	(reverse (cons (cons '() rest) acc)))))
 
 (define ledger-sections
-  '((account-def    . account-def<?)
-    (commodity-def  . commodity-def<?)
-    (market-price   . market-price<?)
-    (transaction    . transaction<?)))
+  `((account-def    . ,account-def<?)
+    (commodity-def  . ,commodity-def<?)
+    (market-price   . ,market-price<?)
+    (transaction    . ,transaction<?)))
 
 (define section-symbols (map (lambda (c) (car c)) ledger-sections))
 
+(define (print-account-def port acct-def)
+  "write an account-def line"
+  ;()
+  )
+
+;; we'll need to figure out a few points before writing this file back out
+;; - longest account name
+;; - longest quantity
+;; - position of the quantity decimal point, if it exists
+;; - longest symbol name
+;; - longest monetary amount
+;; - monetary decimal point, if it exists
+;; - currency symbols & positions
+;; - comments ???
+;;
+;; the goal is to align the following over the whole document:
+;; 2026-07-13  Safeway
+;;    expenses:groceries       $   38.14
+;;    liabilities:credit card  $  -38.14
+
+;; ... or at least the day? accounts would apply to all accounts, though.
+
+(define (acct-name-len account)
+  "pulls the account name length when written in colon-separated format"
+  ;; works on parse-formatted accounts in this format.
+  (let* ((acct-names (map (lambda (p) (cadr p))
+			  (filter (lambda (x) (is-a 'account-name x))
+				  (keyword-flatten '(account-name) account))))
+	 (name-count (length acct-names)))
+    ;; I assume `apply` is good enough here,
+    (apply + (1- name-count) (map (lambda (p) (string-length p)) acct-names))))
+
+(define (acct-name-max ledger)
+  "finds the longest account name in the ledger"
+  (max (map acct-name-len (sieve-field 'account ledger))))
+
+;; extracting transaction details in a reasonable way:
+;; 
 
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
@@ -54,9 +93,9 @@
 			     (cdr sec)))
 		   acc)))))))
 
-
-  ;; group prelude as alist
-  ;; merge postings in temporal order
+;; group prelude as alist
+;; merge postings in temporal order
 (define (write-ledger ledger path)
   "Writes a ledger document in standard layout"
+  ;(call-with-output-file path (lambda (port)))
   )

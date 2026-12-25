@@ -12,4 +12,3 @@
 (define (is-any tokens param)
   "Check param is a pair, and that any of tokens is in its head position"
   (and (pair? param) (memq (car param) tokens)))
-
