@@ -64,8 +64,7 @@
   "pulls the account name length when written in colon-separated format"
   ;; works on parse-formatted accounts in this format.
   (let* ((acct-names (map (lambda (p) (cadr p))
-			  (filter (lambda (x) (is-a 'account-name x))
-				  (keyword-flatten '(account-name) account))))
+			  (sieve-field 'account-name account)))
 	 (name-count (length acct-names)))
     ;; I assume `apply` is good enough here,
     (apply + (1- name-count) (map (lambda (p) (string-length p)) acct-names))))

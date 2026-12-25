@@ -30,7 +30,7 @@
 (define (sieve-field field-name data)
   "Takes a nested structure of layered fields & extracts only matching fields."
   (filter (lambda (x) (is-a field-name x))
-	  (keyword-flatten field-name account)))
+	  (keyword-flatten (list field-name) data)))
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
