@@ -126,6 +126,7 @@
 
   (add-peg-compiler! 'unicode-char compile-unicode-char))
 
+;; extension: disentangle commodity & currency symbol for future features
 (define-peg-pattern
   commodity-symbol
   all
@@ -144,7 +145,7 @@
   (string<? (extract-field 'commodity-symbol left) (extract-field 'commodity-symbol right)))
 
 (define-peg-pattern number body (+ (range #\0 #\9)))
-(define-peg-pattern quantity all (and (? "-") number (? (and "." number))))
+(define-peg-pattern quantity body (and (? "-") number (? (and "." number))))
 (define (realize-quantity quantity)
   "Convert quantity into a numeric type. At this time inexact." ;; eventually I'll want fixed-point numbers
   (string->number quantity))
@@ -159,7 +160,10 @@ date <-- year D month D day")
   "Get an SRFI-19 date out of a YYYY-MM-DD date string."
   (string->date ds "~Y-~m-~d"))
 
-(define-peg-pattern money all (and commodity-symbol (* space) quantity)) ;; currency needs greater support
+(define-peg-string-patterns
+  "money-value <-- quantity
+commodity-quantity <-- quantity")
+(define-peg-pattern money all (and commodity-symbol (* space) money-value)) ;; currency needs greater support
 
 (define-peg-pattern
   market-price
@@ -185,7 +189,7 @@ date <-- year D month D day")
   all
   (and
    (? (and
-       quantity
+       commodity-quantity
        (+ space)
        commodity-symbol
        (+ space)

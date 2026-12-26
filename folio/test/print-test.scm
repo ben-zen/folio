@@ -14,8 +14,8 @@
 (define ledger        (@@ (folio parse) ledger))
 
 ;; (folio print) internals
-(define acct-name-len (@@ (folio print) acct-name-len))
-(define acct-name-max (@@ (folio print) acct-name-max))
+(define acct-name-len     (@@ (folio print) acct-name-len))
+(define field-length-max  (@@ (folio print) field-length-max))
 
 (test-begin "acct-name-len tests")
 
@@ -45,8 +45,20 @@
 (define test-ledger (peg:tree (match-pattern ledger *test-ledger*)))
 
 (define max-acct-len (string-length *test-exp-rental*))
-(test-eq "the maximum account name length is found by acct-name-max"
-  (acct-name-max test-ledger)
+(define max-cq-len   3) ;; "140"
+(define max-csym-len 4) ;; "FAKE"
+(define max-mv-len   6) ;; "-27.50"
+(test-eq "the maximum account name length is found by (field-length-max 'account ...)"
+  (field-length-max 'account test-ledger)
   max-acct-len)
+(test-eq "the maximum commodity symbol name length is found by (field-length-max 'commodity-symbol ...)"
+  (field-length-max 'commodity-symbol test-ledger)
+  max-csym-len)
+(test-eq "maximum commodity quantity length is found by (field-length-max 'commodity-quantity ...)"
+  (field-length-max 'commodity-quantity test-ledger)
+  max-cq-len)
+(test-eq "maximum money value length is found by (field-length-max 'money-value ...)"
+  (field-length-max 'money-value test-ledger)
+  max-mv-len)
 
 (test-end "acct-name-len tests")

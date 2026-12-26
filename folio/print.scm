@@ -69,13 +69,23 @@
     ;; I assume `apply` is good enough here,
     (apply + (1- name-count) (map (lambda (p) (string-length p)) acct-names))))
 
-(define (acct-name-max ledger)
+(define (shallow-field-len sym)
+  "extracts a commodity symbol's length"
+  (string-length (cadr sym)))
+
+(define field-length-fns
+  `((account            . ,acct-name-len)
+    (commodity-quantity . ,shallow-field-len)
+    (commodity-symbol   . ,shallow-field-len)
+    (money-value        . ,shallow-field-len)))
+
+(define (field-length-max field ledger)
   "finds the longest account name in the ledger"
-  (let next ((values  (map acct-name-len (sieve-field 'account ledger)))
+  (let next ((rem     (map (assq-ref field-length-fns field) (sieve-field field ledger)))
 	     (longest 0))
-    (if (null? values)
+    (if (null? rem)
 	longest
-	(next (cdr values) (max longest (car values))))))
+	(next (cdr rem) (max longest (car rem))))))
 
 ;; extracting transaction details in a reasonable way:
 ;; 

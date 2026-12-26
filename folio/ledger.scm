@@ -17,10 +17,19 @@
     commodity
   (make-commodity symbol presentation?)
   commodity?
-  (symbol        commodity-symbol)
+  (symbol         commodity-symbol)
   (presentation?  commodity-presentation))
-
 ;; commodity ... list?
+
+(define-record-type
+    currency
+  (make-currency icon symbol name?)
+  currency?
+  (icon   currency-icon)
+  (symbol currency-symbol)
+  (name?  currency-name))
+;; ledger treats currencise & commodities as interchangeable, which I understand but annoys me from an accounting semantic sense.
+;; I'm planning to diverge significantly.
 
 ;; an account is composed of an ordered list of names; the full set of accounts in a ledger forms a tree of nested accounts, and each directive declares an account as a path through that tree.
 ;; the more efficient approach would be an actual syntactic tree; see the to-do below 
@@ -32,6 +41,13 @@
 
 ;; (to-do account-map)
 ;; take the semantic tree described by account directives, and build the actual tree of accounts with it.
+
+#;(
+here's an example of what this structure would look like, basically a nested tree of alists
+'( (assets . '(money market '(checking business personal))) ;
+   (equity . '(open/close))		;
+   (liabilities . '('(credit-card chase discover) '(loan truck motorcycle)))) ;
+)
 
 ;; lists for the time being
 (define commodities ())
