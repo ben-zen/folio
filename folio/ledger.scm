@@ -10,9 +10,6 @@
 	     (srfi   srfi-9) ;; srfi-9: records
 	     (folio  parse))
 
-(define (is-a token param)
-  "Check that param is a pair with 'token in its head position"
-  (and (pair? param) (eq? (car param) token)))
 
 ;;; prelude
 

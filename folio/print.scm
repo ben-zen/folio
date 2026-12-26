@@ -71,7 +71,11 @@
 
 (define (acct-name-max ledger)
   "finds the longest account name in the ledger"
-  (max (map acct-name-len (sieve-field 'account ledger))))
+  (let next ((values  (map acct-name-len (sieve-field 'account ledger)))
+	     (longest 0))
+    (if (null? values)
+	longest
+	(next (cdr values) (max longest (car values))))))
 
 ;; extracting transaction details in a reasonable way:
 ;; 

@@ -11,9 +11,11 @@
 ;; (folio parse) internals
 (define account       (@@ (folio parse) account))
 (define account-def   (@@ (folio parse) account-def))
+(define ledger        (@@ (folio parse) ledger))
 
 ;; (folio print) internals
 (define acct-name-len (@@ (folio print) acct-name-len))
+(define acct-name-max (@@ (folio print) acct-name-max))
 
 (test-begin "acct-name-len tests")
 
@@ -39,5 +41,12 @@
 (test-assert "account length is the same for the definition lines (3 level)"
   (eq? (acct-name-len test-exp-rental)
        (acct-name-len test-exp-rental-def)))
+
+(define test-ledger (peg:tree (match-pattern ledger *test-ledger*)))
+
+(define max-acct-len (string-length *test-exp-rental*))
+(test-eq "the maximum account name length is found by acct-name-max"
+  (acct-name-max test-ledger)
+  max-acct-len)
 
 (test-end "acct-name-len tests")
