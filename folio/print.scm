@@ -109,9 +109,6 @@
 		(cons (max (car max-lens) (car lengths))
 		      (max (cdr max-lens) (cdr lengths))))))))
 
-;; extracting transaction details in a reasonable way:
-;; 
-
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
   (let ((parts (partition-list ledger section-symbols)))
@@ -128,9 +125,28 @@
 			     (cdr sec)))
 		   acc)))))))
 
+(define (assemble-account-name bag)
+  (let ((account-vals (map (lambda (a) (cadr a)) (sieve-field 'account-name bag))))
+    (string-join account-vals ":")))
+
+(define (write-account-def port account-def)
+  (let ((account-name (assemble-account-name account-def)))
+    (format port "account  ~a\n" account-name)))
+
+(define (write-currency-def port currency-def)
+  (let ((currency-symbol (cadr (extract-field 'currency-symbol))))
+    (format port "commodity  ~a\n" currency-symbol)))
+
+(define (write-txn-line port line)
+  "Formats a transaction line"
+  #;(let ((account (assemble-account-name line))) ;
+    ;; account-name-max account commodity-quantity-max commodity-quantity commodity-symbol-max commodity-symbol @@ currency-symbol money-value-max money-value ;
+  (format port "    ~va  ~va ~va " )	;
+  ))
+
 ;; group prelude as alist
 ;; merge postings in temporal order
 (define (write-ledger ledger path)
   "Writes a ledger document in standard layout"
-  ;(call-with-output-file path (lambda (port)))
+					;(call-with-output-file path (lambda (port)))
   )

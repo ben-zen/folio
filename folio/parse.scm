@@ -11,6 +11,7 @@
  extract-field
  extract-ledger
  market-price<?
+ realize-quantity
  sieve-field
  transaction<?
  )
@@ -147,8 +148,8 @@
 (define-peg-pattern number body (+ (range #\0 #\9)))
 (define-peg-pattern quantity body (and (? "-") number (? (and "." number))))
 (define (realize-quantity quantity)
-  "Convert quantity into a numeric type. At this time inexact." ;; eventually I'll want fixed-point numbers
-  (string->number quantity))
+  "Convert quantity into a numeric type." ;; eventually I'll want fixed-point numbers
+  (string->number (string-join "#e" quantity)))
 
 (define-peg-string-patterns
   "year <- number
