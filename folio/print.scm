@@ -87,6 +87,25 @@
 	longest
 	(next (cdr rem) (max longest (car rem))))))
 
+(define (decimal-places value)
+  "Find the number of places the provided value has."
+  (let* ((val      (cadr value))
+	 (val-len  (string-length val))
+	 (dp-index (string-rindex val #\.)))
+    (if dp-index
+	(- val-len dp-index 1)
+	0)))
+
+;; note that this is an alternate implementation of field-length-max & may result in an extension of the above
+;; this is being used to identify the shape of a given numerical field
+(define (decimal-places-max field ledger)
+  "finds the largest post-decimal length of a field in the ledger"
+  (let next ((rem      (sieve-field field ledger))
+	     (dp-index 0))
+    (if (null? rem)
+	dp-index
+	(next (cdr rem) (max dp-index (decimal-places (car rem)))))))
+
 ;; extracting transaction details in a reasonable way:
 ;; 
 

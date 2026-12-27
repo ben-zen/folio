@@ -14,8 +14,10 @@
 (define ledger        (@@ (folio parse) ledger))
 
 ;; (folio print) internals
-(define acct-name-len     (@@ (folio print) acct-name-len))
-(define field-length-max  (@@ (folio print) field-length-max))
+(define acct-name-len      (@@ (folio print) acct-name-len))
+(define decimal-places     (@@ (folio print) decimal-places))
+(define decimal-places-max (@@ (folio print) decimal-places-max))
+(define field-length-max   (@@ (folio print) field-length-max))
 
 (test-begin "acct-name-len tests")
 
@@ -42,6 +44,24 @@
   (eq? (acct-name-len test-exp-rental)
        (acct-name-len test-exp-rental-def)))
 
+(test-end "acct-name-len tests")
+
+(test-begin "decimal-places tests")
+(let ((test-num-no-dec  '(test "5437289"))
+      (test-num-3-dec   '(test "123.456"))
+      (test-num-neg-dec '(test "-3424.12")))
+  (test-eq "a no-decimals number will list zero decimal places"
+    (decimal-places test-num-no-dec)
+    0)
+  (test-eq "a number with 3 decimal places will read correctly"
+    (decimal-places test-num-3-dec)
+    3)
+  (test-eq "a negative number will read correctly"
+    (decimal-places test-num-neg-dec)
+    2))
+(test-end "decimal-places tests")
+
+(test-begin "ledger-searching function tests")
 (define test-ledger (peg:tree (match-pattern ledger *test-ledger*)))
 
 (define max-acct-len (string-length *test-exp-rental*))
@@ -60,5 +80,10 @@
 (test-eq "maximum money value length is found by (field-length-max 'money-value ...)"
   (field-length-max 'money-value test-ledger)
   max-mv-len)
-
-(test-end "acct-name-len tests")
+(test-eq "maximum decimal places can be found"
+  (decimal-places-max 'money-value test-ledger)
+  2)
+(test-eq "maximum commodity decimal places"
+  (decimal-places-max 'commodity-quantity test-ledger)
+  0)
+(test-end "ledger-searching function tests")
