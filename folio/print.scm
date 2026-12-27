@@ -117,12 +117,29 @@
 
 (define (assemble-params ledger)
   "evaluates the parameters for a ledger"
-  (map (lambda (p)
-	 (let ((param (car p))
-	       (pfunc (cdr p)))
-	   (cons param
-		 (pfunc ledger))))
-       formatting-params))
+  (let*
+      ((param-list (map
+		    (lambda (p)
+		      (let ((param (car p))
+			    (pfunc (cdr p)))
+			(cons param
+			      (pfunc ledger))))
+		    formatting-params))
+       (commodity-quantity-max (assq-ref param-list 'commodity-quantity-max))
+       (money-value-max (assq-ref param-list 'money-value-max)))
+    (set! param-list
+	  (acons 'commodity-quantity-max-length
+		 (if (or (not (zero? (car commodity-quantity-max))) (not (zero? (cdr commodity-quantity-max))))
+		     (+ (car commodity-quantity-max) (cdr commodity-quantity-max) 1)
+		     0)
+		 param-list))
+    (set! param-list
+	  (acons 'money-value-max-length
+		 (if (or (not (zero? (car money-value-max))) (not (zero? (cdr money-value-max))))
+		     (+ (car money-value-max) (cdr money-value-max) 1)
+		     0)
+		 param-list))
+    param-list))
 
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
@@ -152,12 +169,24 @@
   (let ((currency-symbol (cadr (extract-field 'currency-symbol currency-def))))
     (format port "commodity  ~a\n" currency-symbol)))
 
-(define (write-txn-line port line)
+;; needs to handle divergent formatting for lines with commodities & lines without
+#;(define (write-txn-line port line params)
   "Formats a transaction line"
-  #;(let ((account (assemble-account-name line))) ;
+  (let* ((account            (assemble-account-name line))
+	 (commodity-text     (if (extract-field 'commodity-quantity line)
+				 (format #f "~vf ~s" (assq-ref params 'commodity-quantity-max) commodity-quantity commodity-symbol)))
+ 	 (commodity-quantity (realize-quantity      (cadr (extract-field 'commodity-quantity line))))
+	 (commodity-symbol   (cadr (extract-field 'commodity-symbol line)))
+	 (money-value        (realize-quantity      (cadr (extract-field 'money-value        line))))
+	 (commodity-text     )
+	 (value-field        (if commodity)))
     ;; account-name-max account commodity-quantity-max commodity-quantity commodity-symbol-max commodity-symbol @@ currency-symbol money-value-max money-value ;
-  (format port "    ~va  ~va ~va " )	;
-  ))
+    (format port "    ~va  ~va ~va "
+	    (assq-ref params 'account-name-max)
+	    account
+	    (assq-ref params 'commodity-quantity-max)
+	    )
+    ))
 
 ;; group prelude as alist
 ;; merge postings in temporal order

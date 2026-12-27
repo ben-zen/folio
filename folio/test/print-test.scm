@@ -107,5 +107,8 @@
     (assq-ref params 'commodity-symbol-max))
   (test-equal "'money-value-max matches its expected value"
     '(4 . 2)
-    (assq-ref params 'money-value-max)))
+    (assq-ref params 'money-value-max))
+  (test-eq "'money-value-max-length = 7"
+    7
+    (assq-ref params 'money-value-max-length)))
 (test-end "ledger-searching function tests")
