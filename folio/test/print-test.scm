@@ -1,4 +1,11 @@
+#! /usr/bin/guile -s
+!#
 ;; Copyright 2026 Ben Lewis
+
+(add-to-load-path
+ (dirname (or (current-filename)
+	      (and=> (current-load-port) port-filename)
+	      (getcwd))))
 
 (define-module (folio print test))
 (use-modules (folio parse)
@@ -50,15 +57,15 @@
 (let ((test-num-no-dec  '(test "5437289"))
       (test-num-3-dec   '(test "123.456"))
       (test-num-neg-dec '(test "-3424.12")))
-  (test-eq "a no-decimals number will list zero decimal places"
+  (test-equal "a no-decimals number will list zero decimal places"
     (decimal-places test-num-no-dec)
-    0)
-  (test-eq "a number with 3 decimal places will read correctly"
+    '(7 . 0))
+  (test-equal "a number with 3 decimal places will read correctly"
     (decimal-places test-num-3-dec)
-    3)
-  (test-eq "a negative number will read correctly"
+    '(3 . 3))
+  (test-equal "a negative number will read correctly"
     (decimal-places test-num-neg-dec)
-    2))
+    '(5 . 2)))
 (test-end "decimal-places tests")
 
 (test-begin "ledger-searching function tests")
@@ -80,10 +87,10 @@
 (test-eq "maximum money value length is found by (field-length-max 'money-value ...)"
   (field-length-max 'money-value test-ledger)
   max-mv-len)
-(test-eq "maximum decimal places can be found"
-  (decimal-places-max 'money-value test-ledger)
-  2)
-(test-eq "maximum commodity decimal places"
-  (decimal-places-max 'commodity-quantity test-ledger)
-  0)
+(test-equal "maximum decimal places can be found"
+  (cons 4 2)
+  (decimal-places-max 'money-value test-ledger))
+(test-equal "maximum commodity decimal places"
+  (cons 3 0)
+  (decimal-places-max 'commodity-quantity test-ledger))
 (test-end "ledger-searching function tests")

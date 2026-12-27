@@ -1,8 +1,11 @@
+#! /usr/bin/guile -s
+!#
 ;; Copyright 2026 Ben Lewis
 
-;; ensure load path is updated at file load time, as the file path is available at that time!
-;; this, uh, doesn't work. Not sure yet why.
-;; (eval-when (load) (let ((this-file (or (current-filename) (and=> (current-load-port) port-filename)))) (add-to-load-path (dirname this-file)) ))
+(add-to-load-path
+ (dirname (or (current-filename)
+	      (and=> (current-load-port) port-filename)
+	      (getcwd))))
 
 (define-module (folio parse test))
 (use-modules (folio parse)

@@ -93,18 +93,21 @@
 	 (val-len  (string-length val))
 	 (dp-index (string-rindex val #\.)))
     (if dp-index
-	(- val-len dp-index 1)
-	0)))
+	(cons dp-index (- val-len dp-index 1))
+	(cons val-len  0))))
 
 ;; note that this is an alternate implementation of field-length-max & may result in an extension of the above
 ;; this is being used to identify the shape of a given numerical field
 (define (decimal-places-max field ledger)
   "finds the largest post-decimal length of a field in the ledger"
   (let next ((rem      (sieve-field field ledger))
-	     (dp-index 0))
+	     (max-lens '(0 . 0)))
     (if (null? rem)
-	dp-index
-	(next (cdr rem) (max dp-index (decimal-places (car rem)))))))
+	max-lens
+	(let ((lengths (decimal-places (car rem))))
+	  (next (cdr rem)
+		(cons (max (car max-lens) (car lengths))
+		      (max (cdr max-lens) (cdr lengths))))))))
 
 ;; extracting transaction details in a reasonable way:
 ;; 
