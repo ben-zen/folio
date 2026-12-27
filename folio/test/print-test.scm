@@ -22,6 +22,7 @@
 
 ;; (folio print) internals
 (define acct-name-len      (@@ (folio print) acct-name-len))
+(define assemble-params    (@@ (folio print) assemble-params))
 (define decimal-places     (@@ (folio print) decimal-places))
 (define decimal-places-max (@@ (folio print) decimal-places-max))
 (define field-length-max   (@@ (folio print) field-length-max))
@@ -93,4 +94,18 @@
 (test-equal "maximum commodity decimal places"
   (cons 3 0)
   (decimal-places-max 'commodity-quantity test-ledger))
+
+(let ((params (assemble-params test-ledger)))
+  (test-eq "'account-name-max matches the expected one"
+    max-acct-len
+    (assq-ref params 'account-name-max))
+  (test-equal "'commodity-quantity-max matches its expected value"
+    '(3 . 0)
+    (assq-ref params 'commodity-quantity-max))
+  (test-eq "'commodity-symbol-max matches its expected value"
+    max-csym-len
+    (assq-ref params 'commodity-symbol-max))
+  (test-equal "'money-value-max matches its expected value"
+    '(4 . 2)
+    (assq-ref params 'money-value-max)))
 (test-end "ledger-searching function tests")

@@ -109,6 +109,21 @@
 		(cons (max (car max-lens) (car lengths))
 		      (max (cdr max-lens) (cdr lengths))))))))
 
+(define formatting-params
+  `((account-name-max       . ,(lambda (l) (field-length-max   'account            l)))
+    (commodity-quantity-max . ,(lambda (l) (decimal-places-max 'commodity-quantity l)))
+    (commodity-symbol-max   . ,(lambda (l) (field-length-max   'commodity-symbol   l)))
+    (money-value-max        . ,(lambda (l) (decimal-places-max 'money-value        l)))))
+
+(define (assemble-params ledger)
+  "evaluates the parameters for a ledger"
+  (map (lambda (p)
+	 (let ((param (car p))
+	       (pfunc (cdr p)))
+	   (cons param
+		 (pfunc ledger))))
+       formatting-params))
+
 (define (prepare-ledger ledger)
   "Divides & sorts ledger sections"
   (let ((parts (partition-list ledger section-symbols)))
@@ -134,7 +149,7 @@
     (format port "account  ~a\n" account-name)))
 
 (define (write-currency-def port currency-def)
-  (let ((currency-symbol (cadr (extract-field 'currency-symbol))))
+  (let ((currency-symbol (cadr (extract-field 'currency-symbol currency-def))))
     (format port "commodity  ~a\n" currency-symbol)))
 
 (define (write-txn-line port line)
