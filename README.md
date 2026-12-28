@@ -18,6 +18,10 @@ Once I have transaction sorting implemented, I mean to move on to writing the fi
 
 After printing, implement reference hash. Use this as a driving force to implement the transaction data structure in full, since it'll be that structure's reference hash.
 
+### testing & CI
+
+The Scheme files in `folio/test` are all standalone scripts that are intended to be run from the repo root directory. Some next steps for the project there are setting up automated testing on push, ideally figuring out how to make use of Guix to turn that into a one-click/one-command action.
+
 ## Musings on a future Scheme-derived format
 
 I've been wanting journal entries in a ledger for a while, as a way to record comments or notes about transactions in a more meaningful way than just comments. Dated journal entries, though, especially being able to order them by something, would be useful.
