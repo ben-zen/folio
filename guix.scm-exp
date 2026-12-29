@@ -1,0 +1,52 @@
+;; This build script is modified from the [Guix blog post about extending Guix](https://guix.gnu.org/en/blog/2026/extending-guix/)
+
+(define-module (guix))
+
+(use-modules (gnu   packages     package-management)
+	     (guix  build-system guile)
+	     (guix  gexp)
+	     (guix  git-download)
+	     (guix  packages)
+	     ((guix licenses) #:prefix license:))
+
+(define vcs-file?
+  (or
+   (git-predicate
+    (dirname (canonicalize-path
+              (assq-ref (current-source-location) 'filename))))
+   (const #t)))   ; not in a Git clone
+
+(define-public folio
+  (package
+   (name    "folio")
+   (version "0.1.0")
+   (build-system guile-build-system)
+   (outputs '())
+   (source (local-file (assume-source-relative-file-name ".")
+		       "pin-checkout"
+		       #:recursive? #t
+		       #:select? vcs-file?))
+   (arguments
+    (list #:scheme-file-regexp
+	  #~(lambda (file stat)
+	      (and ((file-name-predicate #$default-scheme-file-regexp)
+		    file stat)
+		   (not ((file-name-predicate "^(guix|channels|manifest)\\.scm$") file stat))))
+
+	  #:not-compiled-file-regexp "^test/"
+	  #:phases
+	  #:tests?
+	  #~(modify-phases %standard-phases
+			   (add-after 'build 'check
+				      (lambda* (#:key tests? #:allow-other-keys)
+					(when tests?
+					  (invoke "./test/runner.scm")))))))
+   (native-inputs
+    `(,guix))
+   (inputs (list (lookup-package-input guix "guile")))
+   (home-page "https://codeberg.org/ben-zen/folio")
+   (synopsis "Organize & normalize your ledger files")
+   (description "@command{folio} is a project to clean up ledger files; in the future, it may become an independent plain-text accounting tool.")
+   (license license:artistic2.0)))
+
+folio
