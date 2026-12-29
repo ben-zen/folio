@@ -1,0 +1,7 @@
+#!/usr/bin/env -S guile -e main -s
+!#
+
+(use-modules (folio desk))
+
+(define (main args)
+  (run-app (cdr args)))

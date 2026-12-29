@@ -7,12 +7,12 @@
 	      (and=> (current-load-port) port-filename)
 	      (getcwd))))
 
-(define-module (folio parse test))
+(define-module (test parse-test))
 (use-modules (folio parse)
-	     (folio test resources)
 	     (ice-9 peg)
 	     (srfi  srfi-19)
-	     (srfi  srfi-64))
+	     (srfi  srfi-64)
+	     (test  resources))
 
 (define account        (@@ (folio parse) account))
 (define account-def    (@@ (folio parse) account-def))

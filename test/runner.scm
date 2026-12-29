@@ -2,10 +2,13 @@
 !#
 ;; Copyright 2026 Ben Lewis
 
+;; these tests are expected to be run from the root folio directory. this is very fragile.
+
+(define-module (test runner)
+  #:declarative? #f)
+
 (add-to-load-path
- (dirname (or (current-filename)
-	      (and=> (current-load-port) port-filename)
-	      (getcwd))))
+ (getcwd))
 
 (use-modules (srfi   srfi-1)
 	     (srfi   srfi-64)

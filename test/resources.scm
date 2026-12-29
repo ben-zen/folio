@@ -1,6 +1,6 @@
 ;; Copyright 2026 Ben Lewis
 
-(define-module (folio test resources))
+(define-module (test resources))
 
 (export
  *test-assets-mmkt*
