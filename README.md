@@ -10,6 +10,13 @@ Note: I have deliberately avoided including any directives in the ledger format 
 
 (At some point, I may actually just give up & start supporting sexps for things like defining all the accounts. I don't have time for some of this!)
 
+## Development requirements
+
+- guile-3.0
+- devenv
+
+I use `devenv` to manage my setup & make sure that the local sources can be loaded in Guile.
+
 ## Feature roadmap
 
 The primary goal of the project at the moment is to make ledger files readable after having new postings dumped on them. To that end, I've implemented parsing & now comparators, so I can enable sorting of incoming transactions.
@@ -20,7 +27,7 @@ After printing, implement reference hash. Use this as a driving force to impleme
 
 ### testing & CI
 
-The Scheme files in `folio/test` are all standalone scripts that are intended to be run from the repo root directory. Some next steps for the project there are setting up automated testing on push, ideally figuring out how to make use of Guix to turn that into a one-click/one-command action.
+The Scheme files in `folio/test` are all standalone scripts that can also be run through `./test/runner.scm` as a script for CI use. Some next steps for the project there are setting up automated testing on push, ideally figuring out how to make use of Guix to turn that into a one-click/one-command action. There's a partial guix script, but I found it was getting in the way of my primary goal, so it's on hold.
 
 ## Musings on a future Scheme-derived format
 
