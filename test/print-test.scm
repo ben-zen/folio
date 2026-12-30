@@ -27,6 +27,7 @@
 (define decimal-places     (@@ (folio print) decimal-places))
 (define decimal-places-max (@@ (folio print) decimal-places-max))
 (define field-length-max   (@@ (folio print) field-length-max))
+(define write-txn-line    (@@ (folio print) write-txn-line))
 
 (test-begin "acct-name-len tests")
 
@@ -116,5 +117,10 @@
 
 (define test-txn-row (peg:tree (match-pattern txn-row *test-txn-row*)))
 (test-begin "transaction row printing")
+
+(define example-printed-row "    expenses:groceries              $   28.0\n")
+(test-equal "for test-ledger, test-txn-row prints as expected"
+  example-printed-row
+  (write-txn-line #f test-txn-row test-ledger-params))
 
 (test-end "transaction row printing")

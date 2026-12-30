@@ -193,7 +193,7 @@
 			       (metric             (assq-ref      params              'money-value-max)))
 			    (format #f "~a~vf"  currency-symbol (decimal-field-width metric) (realize-quantity money-value)))) ;; this requires more parameters
 	 )
-    (format #t "account-name:\t~a-\ncommodity-text:\t~a\nmoney-text:\t~a\n" account-name commodity-text money-text)
+    ;; (format #t "account-name:\t~a-\ncommodity-text:\t~a\nmoney-text:\t~a\n" account-name commodity-text money-text)
     ;; "    " account-name (padding?) "  " (commodity-text | (+ 'commodity-quantity-max 'commodity-symbol-max 1)) " @@ " money-text ;(& comment, eventually)
     (format port "    ~a  ~a~a~a\n"
 	    account-name
