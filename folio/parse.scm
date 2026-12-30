@@ -21,12 +21,14 @@
 	     (ice-9  peg            codegen)
 	     (ice-9  textual-ports)
 	     (srfi   srfi-1)
+	     (srfi   srfi-2)
 	     (srfi   srfi-9)
 	     (srfi   srfi-19))
 
 (define (extract-field field-name data)
   "Identify the first field in a list with that symbol, then return the value"
-  (cadr (find (lambda (field) (is-a field-name field)) data)))
+  (and-let* ((field (find (lambda (f) (is-a field-name f)) (keyword-flatten (list field-name) data)) ))
+    (cadr field)))
 
 (define (sieve-field field-name data)
   "Takes a nested structure of layered fields & extracts only matching fields."
@@ -134,6 +136,11 @@
   (+ (unicode-char))) ;; extend with the list of parameters when extended as noted above
 
 (define-peg-pattern
+  currency-symbol
+  all
+  (+ (unicode-char)))
+
+(define-peg-pattern
   commodity-def
   all
   (and
@@ -149,7 +156,7 @@
 (define-peg-pattern quantity body (and (? "-") number (? (and "." number))))
 (define (realize-quantity quantity)
   "Convert quantity into a numeric type." ;; eventually I'll want fixed-point numbers
-  (string->number (string-join "#e" quantity)))
+  (string->number (string-append "#e" quantity)))
 
 (define-peg-string-patterns
   "year <- number
@@ -164,7 +171,7 @@ date <-- year D month D day")
 (define-peg-string-patterns
   "money-value <-- quantity
 commodity-quantity <-- quantity")
-(define-peg-pattern money all (and commodity-symbol (* space) money-value)) ;; currency needs greater support
+(define-peg-pattern money all (and currency-symbol (* space) money-value)) ;; currency needs greater support
 
 (define-peg-pattern
   market-price

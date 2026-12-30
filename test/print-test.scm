@@ -19,6 +19,7 @@
 (define account       (@@ (folio parse) account))
 (define account-def   (@@ (folio parse) account-def))
 (define ledger        (@@ (folio parse) ledger))
+(define txn-row       (@@ (folio parse) txn-row))
 
 ;; (folio print) internals
 (define acct-name-len      (@@ (folio print) acct-name-len))
@@ -69,9 +70,10 @@
     '(5 . 2)))
 (test-end "decimal-places tests")
 
-(test-begin "ledger-searching function tests")
-(define test-ledger (peg:tree (match-pattern ledger *test-ledger*)))
+(define test-ledger        (peg:tree (match-pattern ledger *test-ledger*)))
+(define test-ledger-params (assemble-params test-ledger))
 
+(test-begin "ledger-searching function tests")
 (define max-acct-len (string-length *test-exp-rental*))
 (define max-cq-len   3) ;; "140"
 (define max-csym-len 4) ;; "FAKE"
@@ -95,20 +97,24 @@
   (cons 3 0)
   (decimal-places-max 'commodity-quantity test-ledger))
 
-(let ((params (assemble-params test-ledger)))
-  (test-eq "'account-name-max matches the expected one"
-    max-acct-len
-    (assq-ref params 'account-name-max))
-  (test-equal "'commodity-quantity-max matches its expected value"
-    '(3 . 0)
-    (assq-ref params 'commodity-quantity-max))
-  (test-eq "'commodity-symbol-max matches its expected value"
-    max-csym-len
-    (assq-ref params 'commodity-symbol-max))
-  (test-equal "'money-value-max matches its expected value"
-    '(4 . 2)
-    (assq-ref params 'money-value-max))
-  (test-eq "'money-value-max-length = 7"
-    7
-    (assq-ref params 'money-value-max-length)))
+(test-eq "'account-name-max matches the expected one"
+  max-acct-len
+  (assq-ref test-ledger-params 'account-name-max))
+(test-equal "'commodity-quantity-max matches its expected value"
+  '(3 . 0)
+  (assq-ref test-ledger-params 'commodity-quantity-max))
+(test-eq "'commodity-symbol-max matches its expected value"
+  max-csym-len
+  (assq-ref test-ledger-params 'commodity-symbol-max))
+(test-equal "'money-value-max matches its expected value"
+  '(4 . 2)
+  (assq-ref test-ledger-params 'money-value-max))
+(test-eq "'money-value-max-length = 7"
+  7
+  (assq-ref test-ledger-params 'money-value-max-length))
 (test-end "ledger-searching function tests")
+
+(define test-txn-row (peg:tree (match-pattern txn-row *test-txn-row*)))
+(test-begin "transaction row printing")
+
+(test-end "transaction row printing")

@@ -5,6 +5,7 @@
 	     (folio util)     ;; is-a,
 	     (ice-9 peg)
 	     (srfi  srfi-1)   ;; map, partition, etc.
+	     (srfi  srfi-2)   ;; and-let*
 	     (srfi  srfi-8)   ;; receive
  )
 (export
@@ -109,6 +110,14 @@
 		(cons (max (car max-lens) (car lengths))
 		      (max (cdr max-lens) (cdr lengths))))))))
 
+(define (decimal-field-width metric)
+  "computes the overall character width of a given decimal field metric"
+  (+ (car metric) (cdr metric) (if (zero? (cdr metric)) 0 1)))
+
+(define (decimal-field-places metric)
+  "returns the places after the decimal point on a given field metric"
+  (cdr metric))
+
 (define formatting-params
   `((account-name-max       . ,(lambda (l) (field-length-max   'account            l)))
     (commodity-quantity-max . ,(lambda (l) (decimal-places-max 'commodity-quantity l)))
@@ -170,23 +179,39 @@
     (format port "commodity  ~a\n" currency-symbol)))
 
 ;; needs to handle divergent formatting for lines with commodities & lines without
-#;(define (write-txn-line port line params)
+(define (write-txn-line port line params)
   "Formats a transaction line"
-  (let* ((account            (assemble-account-name line))
-	 (commodity-text     (if (extract-field 'commodity-quantity line)
-				 (format #f "~vf ~s" (assq-ref params 'commodity-quantity-max) commodity-quantity commodity-symbol)))
- 	 (commodity-quantity (realize-quantity      (cadr (extract-field 'commodity-quantity line))))
-	 (commodity-symbol   (cadr (extract-field 'commodity-symbol line)))
-	 (money-value        (realize-quantity      (cadr (extract-field 'money-value        line))))
-	 (commodity-text     )
-	 (value-field        (if commodity)))
-    ;; account-name-max account commodity-quantity-max commodity-quantity commodity-symbol-max commodity-symbol @@ currency-symbol money-value-max money-value ;
-    (format port "    ~va  ~va ~va "
-	    (assq-ref params 'account-name-max)
-	    account
-	    (assq-ref params 'commodity-quantity-max)
-	    )
-    ))
+  (let* ((account-name    (assemble-account-name line))
+	 (commodity-text  (and-let*
+			      ((commodity-quantity (extract-field 'commodity-quantity line))
+			       (commodity-symbol   (extract-field 'commodity-symbol   line))
+			       (quantity-metric    (assq-ref      params              'commodity-quantity-max)))
+			    (format #f "~vf ~va" (decimal-field-width quantity-metric) (realize-quantity commodity-quantity) (assq-ref params 'commodity-symbol-max) commodity-symbol)))
+	 (money-text      (and-let*
+			      ((currency-symbol    (extract-field 'currency-symbol    line))
+			       (money-value        (extract-field 'money-value        line))
+			       (metric             (assq-ref      params              'money-value-max)))
+			    (format #f "~a~vf"  currency-symbol (decimal-field-width metric) (realize-quantity money-value)))) ;; this requires more parameters
+	 )
+    (format #t "account-name:\t~a-\ncommodity-text:\t~a\nmoney-text:\t~a\n" account-name commodity-text money-text)
+    ;; "    " account-name (padding?) "  " (commodity-text | (+ 'commodity-quantity-max 'commodity-symbol-max 1)) " @@ " money-text ;(& comment, eventually)
+    (format port "    ~a  ~a~a~a\n"
+	    account-name
+	    (if commodity-text
+		commodity-text
+		(make-string (+ (decimal-field-width (assq-ref params 'commodity-quantity-max)) (assq-ref params 'commodity-symbol-max) 1) #\space))
+	    (cond
+	     ((and
+	       commodity-text
+	       money-text)                                        " @@ ")
+	     ((and
+	       money-text
+	       (not
+		(zero? (assq-ref params 'commodity-symbol-max)))) "    ") ; needed a line that just identifies
+	     (else                                                ""))
+	    (if money-text
+		money-text
+		""))))
 
 ;; group prelude as alist
 ;; merge postings in temporal order

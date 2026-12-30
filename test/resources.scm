@@ -10,6 +10,7 @@
  *test-ledger*
  *test-liab-cc*
  *tset-liab-cc-def*
+ *test-txn-row*
  )
 
 (define *test-assets-mmkt*     "assets:money market")
@@ -18,6 +19,8 @@
 (define *test-exp-rental-def*  "account expenses:travel:rental car")
 (define *test-liab-cc*         "liabilities:credit card")
 (define *test-liab-cc-def*     "account liabilities:credit card")
+
+(define *test-txn-row*         "    expenses:groceries  $28\n")
 
 (define *test-ledger*
   "account  expenses:groceries
