@@ -3,6 +3,7 @@
 (define-module (folio print))
 (use-modules (folio parse)
 	     (folio util)     ;; is-a,
+	     (ice-9 format)
 	     (ice-9 peg)
 	     (srfi  srfi-1)   ;; map, partition, etc.
 	     (srfi  srfi-2)   ;; and-let*
@@ -186,16 +187,17 @@
 			      ((commodity-quantity (extract-field 'commodity-quantity line))
 			       (commodity-symbol   (extract-field 'commodity-symbol   line))
 			       (quantity-metric    (assq-ref      params              'commodity-quantity-max)))
-			    (format #f "~vf ~va" (decimal-field-width quantity-metric) (realize-quantity commodity-quantity) (assq-ref params 'commodity-symbol-max) commodity-symbol)))
+			    (format #f "~v,vf ~va" (decimal-field-width quantity-metric) (decimal-field-places quantity-metric) (realize-quantity commodity-quantity) (assq-ref params 'commodity-symbol-max) commodity-symbol)))
 	 (money-text      (and-let*
 			      ((currency-symbol    (extract-field 'currency-symbol    line))
 			       (money-value        (extract-field 'money-value        line))
 			       (metric             (assq-ref      params              'money-value-max)))
-			    (format #f "~a~vf"  currency-symbol (decimal-field-width metric) (realize-quantity money-value)))) ;; this requires more parameters
+			    (format #f "~a~v,vf"  currency-symbol (decimal-field-width metric) (decimal-field-places metric) (realize-quantity money-value)))) ;; this requires more parameters
 	 )
     ;; (format #t "account-name:\t~a-\ncommodity-text:\t~a\nmoney-text:\t~a\n" account-name commodity-text money-text)
     ;; "    " account-name (padding?) "  " (commodity-text | (+ 'commodity-quantity-max 'commodity-symbol-max 1)) " @@ " money-text ;(& comment, eventually)
-    (format port "    ~a  ~a~a~a\n"
+    (format port "    ~va  ~a~a~a\n"
+	    (assq-ref params 'account-name-max)
 	    account-name
 	    (if commodity-text
 		commodity-text
@@ -212,6 +214,16 @@
 	    (if money-text
 		money-text
 		""))))
+
+(define (write-txn port txn params)
+  "prints a whole transaction"
+  (let ((date  (extract-field 'date    txn))
+	(payee (extract-field 'payee   txn))
+	(rows  (sieve-field   'txn-row txn)))
+    (format port "~a  ~a\n" date payee)
+    (map (lambda (r) (write-txn-line port r params)) rows)
+    (display "\n" port))
+  )
 
 ;; group prelude as alist
 ;; merge postings in temporal order

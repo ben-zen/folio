@@ -207,7 +207,7 @@ commodity-quantity <-- quantity")
 
 (define-peg-pattern 
    txn-row
-   body
+   all
    (and (* space)
 	account
 	fieldsep
@@ -215,6 +215,7 @@ commodity-quantity <-- quantity")
 	(? (and fieldsep
 		comment))
 	newline))
+
 (define-peg-pattern payee all text)
 ;; DATE Payee  ; comment
 ;;    a1:sa1:ssa1    $xx.yy
@@ -231,7 +232,7 @@ commodity-quantity <-- quantity")
        fieldsep
        comment))
    newline
-   (+ txn-row)))
+  (+ txn-row)))
 
 ;; for the purposes of early implementations, we'll start with date.
 ;; okay so you're sorting transactions
