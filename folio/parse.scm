@@ -30,7 +30,7 @@
 
 (define (extract-field field-name data)
   "Identify the first field in a list with that symbol, then return the value"
-  (and-let* ((field (find (lambda (f) (is-a field-name f)) (keyword-flatten (list field-name) data)) ))
+  (and-let* ((field (find (lambda (f) (is-a field-name f)) (keyword-flatten (list field-name) data))))
     (cadr field)))
 
 (define (sieve-field field-name data)
@@ -316,6 +316,5 @@ commodity-quantity <-- quantity")
 
 (define (extract-ledger port)
   "Receive a ledger from the port, then build a parse tree."
-  (peg:tree (match-pattern ledger (get-string-all port)))
-)
+  (peg:tree (match-pattern ledger (get-string-all port))))
 
