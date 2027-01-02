@@ -9,7 +9,8 @@
  *test-exp-rental-def*
  *test-ledger*
  *test-liab-cc*
- *tset-liab-cc-def*
+ *test-liab-cc-def*
+ *test-mkt-price*
  *test-txn*
  *test-txn-row*
  )
@@ -28,6 +29,8 @@
     expenses:groceries   $28
     liabilities:credit card  $-28
 ")
+
+(define *test-mkt-price*       "P 2026-12-04 FAKE $13.37")
 
 (define *test-ledger*
   "account  expenses:groceries

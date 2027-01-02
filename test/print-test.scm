@@ -19,6 +19,7 @@
 (define account       (@@ (folio parse) account))
 (define account-def   (@@ (folio parse) account-def))
 (define ledger        (@@ (folio parse) ledger))
+(define transaction   (@@ (folio parse) transaction))
 (define txn-row       (@@ (folio parse) txn-row))
 
 ;; (folio print) internals
@@ -27,7 +28,8 @@
 (define decimal-places     (@@ (folio print) decimal-places))
 (define decimal-places-max (@@ (folio print) decimal-places-max))
 (define field-length-max   (@@ (folio print) field-length-max))
-(define write-txn-line    (@@ (folio print) write-txn-line))
+(define write-txn          (@@ (folio print) write-txn))
+(define write-txn-line     (@@ (folio print) write-txn-line))
 
 (test-begin "acct-name-len tests")
 
@@ -115,12 +117,20 @@
   (assq-ref test-ledger-params 'money-value-max-length))
 (test-end "ledger-searching function tests")
 
-(define test-txn-row (peg:tree (match-pattern txn-row *test-txn-row*)))
-(test-begin "transaction row printing")
+(define test-txn-row (peg:tree (match-pattern txn-row     *test-txn-row*)))
+(define test-txn     (peg:tree (match-pattern transaction *test-txn*)))
+(test-begin "transaction printing")
 
-(define example-printed-row "    expenses:groceries              $   28.0\n")
+(define example-printed-row "    expenses:groceries                       $  28.00\n")
 (test-equal "for test-ledger, test-txn-row prints as expected"
   example-printed-row
   (write-txn-line #f test-txn-row test-ledger-params))
 
-(test-end "transaction row printing")
+(define example-printed-txn "2025-07-18  Grocery store
+    expenses:groceries                       $  28.00
+    liabilities:credit card                  $ -28.00\n\n")
+(test-equal "test-txn prints to format"
+  example-printed-txn
+  (call-with-output-string (lambda (out) (write-txn out test-txn test-ledger-params))))
+
+(test-end "transaction printing")

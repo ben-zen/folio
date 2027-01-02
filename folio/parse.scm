@@ -11,12 +11,14 @@
  extract-field
  extract-ledger
  market-price<?
+ posting<?
  realize-quantity
  sieve-field
  transaction<?
  )
 
-(use-modules (folio util)
+(use-modules (folio  util)
+	     (ice-9  match)
 	     (ice-9  peg)
 	     (ice-9  peg            codegen)
 	     (ice-9  textual-ports)
@@ -91,13 +93,15 @@
        fieldsep
        comment))))
 
-(define (account<? left right)
+(define (account<? l r)
   "compare left & right to determine order, based on length & lexicography"
-  (let inner ((x (cdr left)) (y (cdr right)))
-    (and (not (null? y)) ;; if we are here, and y is null, then x is equal or greater.
-	 (or (null? x)   ;; x is shorter in elements
-	     (string<? (cadar x) (cadar y))
-	     (inner (cdr x) (cdr y))))))
+  (let ((left   (map (lambda (n) (cadr n)) (sieve-field 'account-name l)))
+	(right  (map (lambda (n) (cadr n)) (sieve-field 'account-name r))))
+      (let inner ((x left) (y right))
+	(and (not (null? y)) ;; if we are here, and y is null, then x is equal or greater.
+	     (or (null? x)   ;; x is shorter in elements
+		 (string<? (car x) (car y))
+		 (inner (cdr x) (cdr y)))))))
   
 
 (define (account-def<? left right)
@@ -253,16 +257,25 @@ commodity-quantity <-- quantity")
    market-price
    transaction))
 
+(define (posting<? left right)
+  "One posting is always before the other by date, otherwise it depends on the type."
+  (let ((left-time  (date->time-utc (extract-date (extract-field 'date left))))
+	(right-time (date->time-utc (extract-date (extract-field 'date right)))))
+    (or (time<? left-time right-time)
+      (and (time=? left-time right-time)
+	   (match `(,(car left) . ,(car right))
+	     ('(transaction .  transaction)  (transaction<? left right))
+	     ('(transaction .  market-price) #t)
+	     ('(market-price . transaction)  #f)
+	     ('(market-price . market-price) (market-price<? left right)))))))
+
 (define-peg-pattern
   ledger
   body
   (and (* (or posting newline))))
 
-(define (extract-ledger infilepath)
-  "Turn the input file into a parse tree to extract from."
-  (call-with-input-file
-      infilepath
-    (lambda
-	(port)
-      (peg:tree (match-pattern ledger (get-string-all port))))))
+(define (extract-ledger port)
+  "Receive a ledger from the port, then build a parse tree."
+  (peg:tree (match-pattern ledger (get-string-all port)))
+)
 

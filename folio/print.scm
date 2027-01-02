@@ -4,6 +4,7 @@
 (use-modules (folio parse)
 	     (folio util)     ;; is-a,
 	     (ice-9 format)
+	     (ice-9 match)
 	     (ice-9 peg)
 	     (srfi  srfi-1)   ;; map, partition, etc.
 	     (srfi  srfi-2)   ;; and-let*
@@ -12,7 +13,8 @@
 (export
  ledger-sections
  section-symbols
- prepare-ledger)
+ prepare-ledger
+ write-ledger)
 ;; filter prelude from postings, then filter categories of prelude while sorting
 ;; postings by date.
 
@@ -39,11 +41,6 @@
     (transaction    . ,transaction<?)))
 
 (define section-symbols (map (lambda (c) (car c)) ledger-sections))
-
-(define (print-account-def port acct-def)
-  "write an account-def line"
-  ;()
-  )
 
 ;; we'll need to figure out a few points before writing this file back out
 ;; - longest account name
@@ -113,7 +110,7 @@
 
 (define (decimal-field-width metric)
   "computes the overall character width of a given decimal field metric"
-  (+ (car metric) (cdr metric) (if (zero? (cdr metric)) 0 1)))
+  (+ (car metric) (cdr metric) 1))
 
 (define (decimal-field-places metric)
   "returns the places after the decimal point on a given field metric"
@@ -171,13 +168,30 @@
   (let ((account-vals (map (lambda (a) (cadr a)) (sieve-field 'account-name bag))))
     (string-join account-vals ":")))
 
-(define (write-account-def port account-def)
+(define (write-account-def port account-def . _)
   (let ((account-name (assemble-account-name account-def)))
     (format port "account  ~a\n" account-name)))
 
-(define (write-currency-def port currency-def)
-  (let ((currency-symbol (cadr (extract-field 'currency-symbol currency-def))))
+(define (write-currency-def port currency-def . _)
+  (let ((currency-symbol (extract-field 'currency-symbol currency-def)))
     (format port "commodity  ~a\n" currency-symbol)))
+
+(define (write-commodity-def port commodity-def . _)
+  (let ((commodity-symbol (extract-field 'commodity-symbol commodity-def)))
+    (format port "commodity  ~a\n" commodity-symbol)))
+
+(define (write-market-price port market-price params)
+  "writes a market price"
+  (let ((date     (extract-field 'date             market-price))
+	(symbol   (extract-field 'commodity-symbol market-price))
+	(currency (extract-field 'currency-symbol  market-price))
+	(price    (extract-field 'money-value      market-price)))
+    (format port "P ~a ~va ~a~a"
+	    date
+	    (assq-ref params 'commodity-symbol-max)
+	    symbol
+	    currency
+	    price)))
 
 ;; needs to handle divergent formatting for lines with commodities & lines without
 (define (write-txn-line port line params)
@@ -187,12 +201,21 @@
 			      ((commodity-quantity (extract-field 'commodity-quantity line))
 			       (commodity-symbol   (extract-field 'commodity-symbol   line))
 			       (quantity-metric    (assq-ref      params              'commodity-quantity-max)))
-			    (format #f "~v,vf ~va" (decimal-field-width quantity-metric) (decimal-field-places quantity-metric) (realize-quantity commodity-quantity) (assq-ref params 'commodity-symbol-max) commodity-symbol)))
+			    (format #f "~v,vf ~va"
+				    (decimal-field-width  quantity-metric)
+				    (decimal-field-places quantity-metric)
+				    (realize-quantity     commodity-quantity)
+				    (assq-ref params      'commodity-symbol-max)
+				    commodity-symbol)))
 	 (money-text      (and-let*
 			      ((currency-symbol    (extract-field 'currency-symbol    line))
 			       (money-value        (extract-field 'money-value        line))
 			       (metric             (assq-ref      params              'money-value-max)))
-			    (format #f "~a~v,vf"  currency-symbol (decimal-field-width metric) (decimal-field-places metric) (realize-quantity money-value)))) ;; this requires more parameters
+			    (format #f "~a~v,vf"
+				    currency-symbol
+				    (decimal-field-width  metric)
+				    (decimal-field-places metric)
+				    (realize-quantity     money-value))))
 	 )
     ;; (format #t "account-name:\t~a-\ncommodity-text:\t~a\nmoney-text:\t~a\n" account-name commodity-text money-text)
     ;; "    " account-name (padding?) "  " (commodity-text | (+ 'commodity-quantity-max 'commodity-symbol-max 1)) " @@ " money-text ;(& comment, eventually)
@@ -222,12 +245,50 @@
 	(rows  (sieve-field   'txn-row txn)))
     (format port "~a  ~a\n" date payee)
     (map (lambda (r) (write-txn-line port r params)) rows)
-    (display "\n" port))
-  )
+    (display "\n" port)))
+
+(define (write-posting port posting params)
+  (match (car posting)
+    ('market-price (write-market-price port posting params))
+    ('transaction  (write-txn          port posting params))))
+
+;; taken from Olin Shivers' version from '98, now incorporated into SRFI-132
+(define (list-merge <? a b)
+  (cond
+   ((not (pair? a)) b)
+   ((not (pair? b)) a)
+   (else (let loop ((x (car a)) (a a)  ;; keep the "a" list
+		    (y (car b)) (b b)) ;; keep the "b" list
+	   (if (<? y x)
+	       (let ((b (cdr b)))
+		 (if (pair? b)
+		     (cons y (loop x a (car b) b))
+		     (cons y a)))
+	       (let ((a (cdr a)))
+		 (if (pair? a)
+		     (cons x (loop (car a) a y b))
+		     (cons x b))))))))
+
+(define (write-section port section params)
+  (let ((writer (match (car section)
+		  ('accounts    write-account-def)
+		  ('commodities write-commodity-def)
+		  ('postings    write-posting))))
+    (and (not (null? (cdr section)))
+	 (format port "; ~a\n" (car section))
+	 (map (lambda (x)
+		(writer port x params)) (cdr section)))))
 
 ;; group prelude as alist
 ;; merge postings in temporal order
-(define (write-ledger ledger path)
+(define (write-ledger port l)
   "Writes a ledger document in standard layout"
-					;(call-with-output-file path (lambda (port)))
-  )
+  (let* ((ledger       (prepare-ledger    l))
+	 (params       (assemble-params   ledger))
+	 (accounts     (assq 'accounts    ledger))
+	 (commodities  (assq 'commodities ledger))
+	 (postings     (cons 'postings    (list-merge posting<? (cdr (assq 'transaction ledger)) (cdr (assq 'market-price ledger))))))
+    (write-section port accounts    params)
+    (write-section port commodities params)
+    (write-section port postings    params)
+    (display "\n" port)))
