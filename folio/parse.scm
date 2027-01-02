@@ -50,6 +50,16 @@
        (not-followed-by newline)
        peg-any))))
 
+;; yes, the syntax is the same as for a comment. notes are all prelude material
+(define-peg-pattern note all
+  (*
+   (and
+    (* space)
+    comment-ident
+    (* (and
+	(not-followed-by newline)
+	peg-any)))))
+
 (define-peg-pattern
   text
   body

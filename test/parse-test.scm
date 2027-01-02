@@ -23,6 +23,7 @@
 (define ledger         (@@ (folio parse) ledger))
 (define market-price   (@@ (folio parse) market-price))
 (define money          (@@ (folio parse) money))
+(define note           (@@ (folio parse) note))
 (define posting        (@@ (folio parse) posting))
 (define transaction    (@@ (folio parse) transaction))
 
@@ -67,11 +68,19 @@
 
 (test-end "commodity tests")
 
-(test-begin "transaction parsing tests")
+(test-begin "comment & note parsing tests")
+
 (define *test-comment* "; comment")
 (define test-comment
   (peg:tree (match-pattern comment *test-comment*)))
 (test-assert "a comment with only whitespace before it passes" test-comment)
+
+(define test-note-one-line (peg:tree (match-pattern note *test-note-one-line*)))
+(test-assert "a note on a single line parses" test-note-one-line)
+
+(test-end "comment & note parsing tests")
+
+(test-begin "transaction parsing tests")
 
 (define *test-money* "$  -300.15")
 (define test-money

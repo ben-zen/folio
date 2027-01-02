@@ -11,6 +11,9 @@
  *test-liab-cc*
  *test-liab-cc-def*
  *test-mkt-price*
+ *test-note-close*
+ *test-note-one-line*
+ *test-note-some-lines*
  *test-txn*
  *test-txn-row*
  )
@@ -21,6 +24,13 @@
 (define *test-exp-rental-def*  "account expenses:travel:rental car")
 (define *test-liab-cc*         "liabilities:credit card")
 (define *test-liab-cc-def*     "account liabilities:credit card")
+
+(define *test-note-one-line*   "; This is a one-line note.\n\n")
+(define *test-note-some-lines* "; here's a note on a few lines.
+; it will also allow for spaces,
+   ; see??\n\n")
+(define *test-note-close*      "; here's a note next to another declaration.
+account  assets:money market\n")
 
 (define *test-txn-row*         "    expenses:groceries  $28\n")
 
