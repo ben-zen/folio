@@ -37,6 +37,7 @@
 (define ledger-sections
   `((account-def    . ,account-def<?)
     (commodity-def  . ,commodity-def<?)
+    (note           . ,note<?)
     (market-price   . ,market-price<?)
     (transaction    . ,transaction<?)))
 
@@ -180,6 +181,10 @@
   (let ((commodity-symbol (extract-field 'commodity-symbol commodity-def)))
     (format port "commodity  ~a\n" commodity-symbol)))
 
+(define (write-note port note . _)
+  (let ((comment (extract-field 'note note)))
+    (format port "; ~a\n" comment)))
+
 (define (write-market-price port market-price params)
   "writes a market price"
   (let ((date     (extract-field 'date             market-price))
@@ -242,7 +247,8 @@
   "prints a whole transaction"
   (let ((date  (extract-field 'date    txn))
 	(payee (extract-field 'payee   txn))
-	(rows  (sieve-field   'txn-row txn)))
+	(rows  (sieve-field   '(txn-row
+				balancing-row) txn)))
     (format port "~a  ~a\n" date payee)
     (map (lambda (r) (write-txn-line port r params)) rows)
     (display "\n" port)))
@@ -271,9 +277,10 @@
 
 (define (write-section port section params)
   (let ((writer (match (car section)
-		  ('accounts    write-account-def)
-		  ('commodities write-commodity-def)
-		  ('postings    write-posting))))
+		  ('account-def   write-account-def)
+		  ('commodity-def write-commodity-def)
+		  ('note          write-note)
+		  ('postings      write-posting))))
     (and (not (null? (cdr section)))
 	 (format port "; ~a\n" (car section))
 	 (map (lambda (x)
@@ -283,12 +290,14 @@
 ;; merge postings in temporal order
 (define (write-ledger port l)
   "Writes a ledger document in standard layout"
-  (let* ((ledger       (prepare-ledger    l))
-	 (params       (assemble-params   ledger))
-	 (accounts     (assq 'accounts    ledger))
-	 (commodities  (assq 'commodities ledger))
-	 (postings     (cons 'postings    (list-merge posting<? (cdr (assq 'transaction ledger)) (cdr (assq 'market-price ledger))))))
+  (let* ((ledger       (prepare-ledger      l))
+	 (params       (assemble-params     ledger))
+	 (accounts     (assq 'account-def   ledger))
+	 (commodities  (assq 'commodity-def ledger))
+	 (notes        (assq 'note          ledger))
+	 (postings     (cons 'postings      (list-merge posting<? (cdr (assq 'transaction ledger)) (cdr (assq 'market-price ledger))))))
     (write-section port accounts    params)
     (write-section port commodities params)
+    (write-section port notes       params)
     (write-section port postings    params)
     (display "\n" port)))

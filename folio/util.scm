@@ -3,7 +3,8 @@
 (define-module (folio util))
 
 (export
- is-a)
+ is-a
+ is-any)
 
 (define (is-a token param)
   "Check that param is a pair with 'token in its head position"

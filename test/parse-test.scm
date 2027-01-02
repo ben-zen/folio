@@ -78,6 +78,12 @@
 (define test-note-one-line (peg:tree (match-pattern note *test-note-one-line*)))
 (test-assert "a note on a single line parses" test-note-one-line)
 
+(define test-note-some-lines (peg:tree (match-pattern note *test-note-some-lines*)))
+(test-assert "a note on a few lines parses" test-note-some-lines)
+
+(define test-note-close (peg:tree (match-pattern note *test-note-close*)))
+(test-assert "a note with an adjacent directive parses" test-note-close)
+
 (test-end "comment & note parsing tests")
 
 (test-begin "transaction parsing tests")

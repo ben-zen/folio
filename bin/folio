@@ -4,5 +4,4 @@
 (use-modules (folio desk))
 
 (define (main args)
-  (display args)
   (run-app (cdr args)))

@@ -11,6 +11,7 @@
  extract-field
  extract-ledger
  market-price<?
+ note<?
  posting<?
  realize-quantity
  sieve-field
@@ -34,8 +35,14 @@
 
 (define (sieve-field field-name data)
   "Takes a nested structure of layered fields & extracts only matching fields."
-  (filter (lambda (x) (is-a field-name x))
-	  (keyword-flatten (list field-name) data)))
+  (let ((pred (if (pair? field-name)
+		  is-any
+		  is-a))
+	(key  (if (pair? field-name)
+		  field-name
+		  (list field-name))))
+    (filter (lambda (x) (pred field-name x))
+	    (keyword-flatten key data))))
 
 (define-peg-pattern space none (ignore " "))
 (define-peg-pattern fieldsep none (and space (+ space)))
@@ -46,19 +53,26 @@
   (and
    (* space)
    comment-ident
+   (* space)
    (* (and
        (not-followed-by newline)
        peg-any))))
 
 ;; yes, the syntax is the same as for a comment. notes are all prelude material
 (define-peg-pattern note all
-  (*
-   (and
-    (* space)
-    comment-ident
-    (* (and
-	(not-followed-by newline)
-	peg-any)))))
+  (and
+   (+
+    (and
+     (* space)
+     comment-ident
+     (* space)
+     (* (and
+	 (not-followed-by newline)
+	 peg-any))))
+   newline))
+
+(define (note<? l r)
+  (< (length l) (length r)))
 
 (define-peg-pattern
   text
@@ -73,7 +87,7 @@
 (define-peg-pattern
   account-name
   all
-  (*
+  (+
    (and
     (not-followed-by comment-ident)
     (not-followed-by acctsep)
@@ -101,7 +115,8 @@
    account
    (? (and
        fieldsep
-       comment))))
+       comment))
+   (? (+ space))))
 
 (define (account<? l r)
   "compare left & right to determine order, based on length & lexicography"
@@ -167,7 +182,7 @@
   (string<? (extract-field 'commodity-symbol left) (extract-field 'commodity-symbol right)))
 
 (define-peg-pattern number body (+ (range #\0 #\9)))
-(define-peg-pattern quantity body (and (? "-") number (? (and "." number))))
+(define-peg-pattern quantity body (and (? "-") number (? (and "." (? number)))))
 (define (realize-quantity quantity)
   "Convert quantity into a numeric type." ;; eventually I'll want fixed-point numbers
   (string->number (string-append "#e" quantity)))
@@ -207,28 +222,41 @@ commodity-quantity <-- quantity")
 		 (extract-field 'commodity-symbol right)))) ;; multiple prices for the same commodity on the same date aren't valid, this is presumed to be the closing price.
 
 (define-peg-pattern
-  amount
-  all
-  (and
-   (? (and
-       commodity-quantity
+  commodity-amount
+  body
+  (and commodity-quantity
        (+ space)
        commodity-symbol
        (+ space)
        (ignore "@@")
        (+ space)))
+
+(define-peg-pattern
+  amount
+  all
+  (and
+   (? commodity-amount)
    money))
 
+(define-peg-pattern
+  balancing-row
+  all
+  (and (* space)
+       account
+       (? (and fieldsep
+	       comment))
+       newline))
+
 (define-peg-pattern 
-   txn-row
-   all
-   (and (* space)
-	account
-	fieldsep
-	amount
-	(? (and fieldsep
-		comment))
-	newline))
+  txn-row
+  all
+  (and (* space)
+       account
+       fieldsep
+       amount
+       (? (and fieldsep
+	       comment))
+       newline))
 
 (define-peg-pattern payee all text)
 ;; DATE Payee  ; comment
@@ -246,7 +274,8 @@ commodity-quantity <-- quantity")
        fieldsep
        comment))
    newline
-  (+ txn-row)))
+  (+ txn-row)
+  (? balancing-row)))
 
 ;; for the purposes of early implementations, we'll start with date.
 ;; okay so you're sorting transactions
@@ -265,6 +294,7 @@ commodity-quantity <-- quantity")
    account-def
    commodity-def
    market-price
+   note
    transaction))
 
 (define (posting<? left right)
@@ -282,7 +312,7 @@ commodity-quantity <-- quantity")
 (define-peg-pattern
   ledger
   body
-  (and (* (or posting newline))))
+  (* (or posting newline)))
 
 (define (extract-ledger port)
   "Receive a ledger from the port, then build a parse tree."
